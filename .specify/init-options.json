@@ -1,0 +1,6 @@
+{
+  "ai": "opencode",
+  "integration": "opencode",
+  "script": "sh",
+  "speckit_version": "1.2.2"
+}
