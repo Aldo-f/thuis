@@ -2,17 +2,12 @@
 
 import os
 import sys
-from pathlib import Path
 
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), '..', 'src'))
 
-import pytest
 
 from thuis.watchlist import (
     parse_watchlist_file,
-    resolve_output_dir,
-    WatchlistDB,
-    check_file_exists,
 )
 
 

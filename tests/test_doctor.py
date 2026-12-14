@@ -7,17 +7,15 @@ Tests cover:
 - TestDoctorAutoFix: Auto-fix functionality for fixable checks
 """
 
-import os
-import sys
-import subprocess
 import builtins
+import sys
 from pathlib import Path
-from unittest.mock import patch, MagicMock, mock_open
+from unittest.mock import MagicMock
 
 import pytest
 
 # Ensure src is on path (handled by conftest.py)
-from thuis.doctor import Doctor, CheckResult, Colors, run_doctor
+from thuis.doctor import CheckResult, Colors, Doctor, run_doctor
 
 # =============================================================================
 # TestDoctorChecks - Unit tests for each check method

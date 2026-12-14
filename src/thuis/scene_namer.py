@@ -5,13 +5,13 @@ Builds filenames following scene release naming conventions:
 """
 
 import re
-from typing import Optional
 
 try:
     from .codec_map import lookup_codec
 except ImportError:
     # Standalone execution
-    import sys as _sys, os as _os
+    import os as _os
+    import sys as _sys
     _src = _os.path.join(_os.path.dirname(__file__))
     if _src not in _sys.path:
         _sys.path.insert(0, _src)
@@ -51,7 +51,7 @@ def normalize_show_name(name: str) -> str:
     return name
 
 
-def build_scene_filename(url: str, resolution: Optional[int] = None) -> str:
+def build_scene_filename(url: str, resolution: int | None = None) -> str:
     """Convenience wrapper to build a TV filename from a VRT URL.
 
     Uses :func:`build_tv_filename` with default codecs (AAC, x264).
@@ -85,8 +85,8 @@ def _format_episode(episode: int) -> str:
         return "E00"
     return f"E{episode:02d}"
 def _codec_tags(
-    audio_codec: Optional[str],
-    video_codec: Optional[str],
+    audio_codec: str | None,
+    video_codec: str | None,
 ) -> str:
     """Build the dotted codec suffix after ``WEB-DL`` (e.g. ``.AAC.x264``).
 
@@ -105,9 +105,9 @@ def build_tv_filename(
     show_name: str,
     season: int,
     episode: int,
-    resolution: Optional[str] = None,
-    audio_codec: Optional[str] = None,
-    video_codec: Optional[str] = None,
+    resolution: str | None = None,
+    audio_codec: str | None = None,
+    video_codec: str | None = None,
 ) -> str:
     """Build a scene-style TV episode filename.
 
@@ -134,10 +134,10 @@ def build_tv_filename(
 
 def build_movie_filename(
     title: str,
-    year: Optional[int] = None,
-    resolution: Optional[str] = None,
-    audio_codec: Optional[str] = None,
-    video_codec: Optional[str] = None,
+    year: int | None = None,
+    resolution: str | None = None,
+    audio_codec: str | None = None,
+    video_codec: str | None = None,
 ) -> str:
     """Build a scene-style movie filename.
 
@@ -166,9 +166,9 @@ def build_movie_filename(
 
 def build_special_filename(
     show_name: str,
-    resolution: Optional[str] = None,
-    audio_codec: Optional[str] = None,
-    video_codec: Optional[str] = None,
+    resolution: str | None = None,
+    audio_codec: str | None = None,
+    video_codec: str | None = None,
 ) -> str:
     """Build a scene-style special episode filename.
 
@@ -194,9 +194,9 @@ def build_special_filename(
 def build_dated_tv_filename(
     show_name: str,
     date_str: str,
-    resolution: Optional[str] = None,
-    audio_codec: Optional[str] = None,
-    video_codec: Optional[str] = None,
+    resolution: str | None = None,
+    audio_codec: str | None = None,
+    video_codec: str | None = None,
 ) -> str:
     """Build a scene-style filename for date-based episodes (e.g. news, weather).
 

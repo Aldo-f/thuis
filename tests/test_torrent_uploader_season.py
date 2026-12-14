@@ -1,13 +1,12 @@
 """Tests for season upload flow in torrent_uploader plugin."""
 
-import sys
 import os
+import sys
 
 sys.path.insert(0, os.path.abspath(os.path.join(os.path.dirname(__file__), "..", "src")))
 
-import pytest
-from pathlib import Path
-from unittest.mock import patch, MagicMock
+from unittest.mock import MagicMock, patch
+
 from thuis.plugins.torrent_uploader import postprocess
 
 

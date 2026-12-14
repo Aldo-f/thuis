@@ -1,9 +1,8 @@
 """Tests for extract_cdm.py helper script (C3)."""
 
-import os
 import sys
 from pathlib import Path
-from unittest.mock import patch, MagicMock, mock_open, PropertyMock
+from unittest.mock import MagicMock, patch
 
 import pytest
 
@@ -14,15 +13,15 @@ if str(scripts_path) not in sys.path:
     sys.path.insert(0, str(scripts_path))
 
 from extract_cdm import (
-    print_extraction_guide,
-    validate_cache,
-    get_cdm_cache_dir,
-    find_wvd_files,
-    validate_wvd,
-    main,
     DEFAULT_CDM_CACHE,
     DEFAULT_CDM_FILENAME,
     PYWIDEVINE_AVAILABLE,
+    find_wvd_files,
+    get_cdm_cache_dir,
+    main,
+    print_extraction_guide,
+    validate_cache,
+    validate_wvd,
 )
 
 
@@ -72,7 +71,6 @@ class TestValidateWvd:
     def test_returns_false_when_pywidevine_unavailable(self, tmp_path, monkeypatch):
         """Returns False with message when pywidevine not installed."""
         # Simulate pywidevine not being available
-        import extract_cdm
         # Patch the internal implementation module, not the wrapper
         import sys as _sys
         impl_mod = _sys.modules.get('_extract_cdm_impl')

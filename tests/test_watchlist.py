@@ -5,26 +5,21 @@ Tests for watchlist parser, schedule checker, and state database.
 
 import os
 import sys
-import sqlite3
-import tempfile
-import json
+from datetime import datetime
 from pathlib import Path
-from unittest.mock import patch, MagicMock
-from datetime import datetime, timedelta
 
 # Make src importable
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), '..', 'src'))
 
 import pytest
+
 from thuis.watchlist import (
-    parse_watchlist_file,
-    should_trigger,
-    WatchlistEntry,
-    WatchlistFile,
-    resolve_output_dir,
     WatchlistDB,
-    generate_scene_filename,
+    WatchlistFile,
     check_file_exists,
+    parse_watchlist_file,
+    resolve_output_dir,
+    should_trigger,
 )
 
 

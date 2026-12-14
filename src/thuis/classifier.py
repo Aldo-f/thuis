@@ -1,7 +1,6 @@
 """TV/movie/special classifier for VRT MAX content based on URL structure and yt-dlp metadata."""
 
 import enum
-from typing import Optional
 
 try:
     from .url_parser import VrtUrlInfo
@@ -37,7 +36,7 @@ def _is_missing_episode(value) -> bool:
     return False
 
 
-def classify(vrt_info: VrtUrlInfo, ytdlp_meta: Optional[dict] = None) -> ContentType:
+def classify(vrt_info: VrtUrlInfo, ytdlp_meta: dict | None = None) -> ContentType:
     """Classify a VRT MAX video based on its URL and optional yt-dlp metadata.
 
     Rules are evaluated in order — the first match wins:

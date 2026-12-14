@@ -3,13 +3,12 @@
 We mock ``urllib.request.urlopen`` to return a small HLS manifest containing
 a single ``#EXT-X-STREAM-INF`` line with either an audio or video codec.
 """
-import io
-import types
 import unittest
-from unittest.mock import patch, MagicMock
+from unittest.mock import MagicMock, patch
 
 # Import the function from the module under test
 from thuis.main import is_audio_only_stream
+
 
 class TestAudioOnlyStreamDetection(unittest.TestCase):
     def make_response(self, manifest: str):

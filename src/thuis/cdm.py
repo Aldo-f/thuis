@@ -6,16 +6,15 @@ Auto-fetches, assembles, and validates L3 ANDROID Widevine CDM (.wvd file).
 Uses pywidevine for validation. Gracefully degrades on any failure.
 """
 
-import os
-import sys
 import logging
-import tempfile
+import os
 import shutil
-from pathlib import Path
-from typing import Optional
-from urllib.request import urlopen, Request
-from urllib.error import URLError, HTTPError
+import sys
+import tempfile
 import zipfile
+from pathlib import Path
+from urllib.error import HTTPError, URLError
+from urllib.request import Request, urlopen
 
 logger = logging.getLogger(__name__)
 
@@ -112,7 +111,7 @@ def download_file(url: str, dest: Path, timeout: int = 30) -> bool:
         return False
 
 
-def extract_wvd_from_zip(zip_path: Path, output_dir: Path) -> Optional[Path]:
+def extract_wvd_from_zip(zip_path: Path, output_dir: Path) -> Path | None:
     """
     Extract a .wvd file from a zip archive.
     
@@ -153,16 +152,15 @@ def extract_wvd_from_zip(zip_path: Path, output_dir: Path) -> Optional[Path]:
                             dst.write(src.read())
                 
                 # Assemble .wvd using pywidevine
-                wvd_path = assemble_wvd(key_path, client_path, output_dir / "assembled.wvd")
-                return wvd_path
-                
+                assembled_path = assemble_wvd(key_path, client_path, output_dir / "assembled.wvd")
+                return assembled_path
     except Exception as e:
         logger.debug("Zip extraction failed: %s", e)
     
     return None
 
 
-def assemble_wvd(key_path: Path, client_path: Path, output_path: Path) -> Optional[Path]:
+def assemble_wvd(key_path: Path, client_path: Path, output_path: Path) -> Path | None:
     """
     Assemble a .wvd file from private_key.pem and client_id.bin using pywidevine.
     
@@ -190,7 +188,7 @@ def assemble_wvd(key_path: Path, client_path: Path, output_path: Path) -> Option
         return None
 
 
-def fetch_cdm() -> Optional[Path]:
+def fetch_cdm() -> Path | None:
     """
     Fetch a CDM from known sources.
     
@@ -234,7 +232,7 @@ def fetch_cdm() -> Optional[Path]:
     return None
 
 
-def ensure_cdm() -> Optional[str]:
+def ensure_cdm() -> str | None:
     """
     Ensure a valid L3 ANDROID Widevine CDM is available.
     

@@ -1,14 +1,14 @@
 """Tests for thuis.classifier — TV/movie/special content type classifier."""
 
-import sys
 import os
+import sys
 
 sys.path.insert(0, os.path.abspath(os.path.join(os.path.dirname(__file__), "..", "src")))
 
 import pytest
+
 from thuis.classifier import ContentType, classify
 from thuis.url_parser import parse_vrt_url
-
 
 # ---------------------------------------------------------------------------
 # Rule 2 — TV from URL structure (season > 0 AND episode > 0)

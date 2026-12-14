@@ -1,12 +1,11 @@
 """Tests for HTTP request timeouts — verify urlopen calls have explicit timeout values."""
 
-import sys
 import os
+import sys
 
 sys.path.insert(0, os.path.abspath(os.path.join(os.path.dirname(__file__), "..", "src")))
 
 import inspect
-import urllib.request
 
 import thuis.main as main_mod
 

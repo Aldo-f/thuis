@@ -5,7 +5,6 @@ These are written BEFORE the implementation exists — they must fail
 ``subtitles_enabled`` parameter and the subtitle flag block.
 """
 
-from pathlib import Path
 
 from thuis.main import build_yt_dlp_args
 

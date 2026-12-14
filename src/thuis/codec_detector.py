@@ -5,10 +5,9 @@ from __future__ import annotations
 import json
 import subprocess
 from pathlib import Path
-from typing import Optional
 
 
-def detect_codecs(path: Path) -> tuple[Optional[str], Optional[str]]:
+def detect_codecs(path: Path) -> tuple[str | None, str | None]:
     """Detect audio and video codecs from a media file.
 
     Uses ``ffprobe`` to inspect the file at *path* and returns the raw
@@ -50,8 +49,8 @@ def detect_codecs(path: Path) -> tuple[Optional[str], Optional[str]]:
         return (None, None)
 
     streams = data.get("streams", [])
-    audio_codec: Optional[str] = None
-    video_codec: Optional[str] = None
+    audio_codec: str | None = None
+    video_codec: str | None = None
 
     for stream in streams:
         codec_type = stream.get("codec_type")

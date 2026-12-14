@@ -8,18 +8,17 @@ Tests the database integration points added for fast duplicate checking:
 - record_download NOT called for failed downloads
 """
 
-import sys
 import os
-from pathlib import Path
-from unittest.mock import patch, MagicMock, call
-from datetime import datetime
+import sys
+from unittest.mock import MagicMock, patch
 
 # Add repository root to sys.path so we can import thuis.main
 sys.path.insert(0, os.path.abspath(os.path.join(os.path.dirname(__file__), '..', 'src')))
 
 import pytest
-from thuis.main import main
+
 from thuis.classifier import ContentType
+from thuis.main import main
 
 
 class TestDownloadDBIntegration:

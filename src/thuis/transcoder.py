@@ -7,12 +7,11 @@ Provides post-download transcoding to target resolution.
 from __future__ import annotations
 
 import json
-import subprocess
 import logging
 import re
-from pathlib import Path
-from typing import Optional, Tuple, List, Dict
+import subprocess
 from concurrent.futures import ThreadPoolExecutor, as_completed
+from pathlib import Path
 
 logger = logging.getLogger(__name__)
 
@@ -30,7 +29,7 @@ def check_ffmpeg() -> bool:
         return False
 
 
-def get_video_resolution(path: Path) -> Optional[int]:
+def get_video_resolution(path: Path) -> int | None:
     """Get video height from file using ffprobe.
 
     Returns height in pixels (e.g., 1080, 720) or None on failure.
@@ -67,13 +66,13 @@ def get_video_resolution(path: Path) -> Optional[int]:
     return streams[0].get("height")
 
 
-def probe_resolutions_parallel(paths: List[Path], max_workers: int = 16) -> Dict[Path, Optional[int]]:
+def probe_resolutions_parallel(paths: list[Path], max_workers: int = 16) -> dict[Path, int | None]:
     """Probe resolutions for multiple files in parallel.
 
     Much faster on network mounts than sequential calls.
     Uses filename parsing when available, falls back to ffprobe.
     """
-    results: Dict[Path, Optional[int]] = {}
+    results: dict[Path, int | None] = {}
     # Fast path: parse resolution from filename like S01E01.1080p.WEB-DL...
     import re
     name_pattern = re.compile(r'S\d{2}E\d{2}\.(\d+)p\.', re.IGNORECASE)
@@ -140,7 +139,7 @@ def transcode_to_target(
     preset: str = "fast",
     crf: int = 23,
     keep_original: bool = False,
-) -> Tuple[bool, Optional[str]]:
+) -> tuple[bool, str | None]:
     """Transcode video to target height using FFmpeg."""
     if not check_ffmpeg():
         return False, "FFmpeg not found"
@@ -206,10 +205,10 @@ def transcode_to_target(
 
 
 def find_best_source_for_transcoding(
-    files: List[Path],
+    files: list[Path],
     target_height: int,
-    resolutions: Optional[Dict[Path, Optional[int]]] = None,
-) -> Optional[Path]:
+    resolutions: dict[Path, int | None] | None = None,
+) -> Path | None:
     """Find the best source file for transcoding to target height.
 
     Prefers:
@@ -253,7 +252,7 @@ def transcode_file_if_needed(
     keep_original: bool = False,
     target_height: int = 720,
     allow_upscale: bool = False,
-) -> Tuple[bool, Optional[Path], Optional[str]]:
+) -> tuple[bool, Path | None, str | None]:
     """Check and transcode a file to target height if needed."""
     if not path.exists():
         return False, None, f"File not found: {path}"
@@ -294,18 +293,18 @@ def transcode_file_if_needed(
         return False, None, error
 
 
-def find_related_files(directory: Path, base_name: str) -> List[Path]:
+def find_related_files(directory: Path, base_name: str) -> list[Path]:
     """Find all files with the same base name (different resolutions)."""
-    files = []
+    files: list[Path] = []
     for ext in ['.mp4', '.mkv', '.avi', '.mov']:
         files.extend(directory.glob(f"{base_name}*{ext}"))
     return files
 
 
-def find_episode_groups(files: List[Path]) -> Dict[str, List[Path]]:
+def find_episode_groups(files: list[Path]) -> dict[str, list[Path]]:
     """Group files by episode identifier (SxxExx or date)."""
     import re
-    groups: Dict[str, List[Path]] = {}
+    groups: dict[str, list[Path]] = {}
     
     for f in files:
         # Try SxxExx pattern first
@@ -331,11 +330,11 @@ def find_episode_groups(files: List[Path]) -> Dict[str, List[Path]]:
 
 def scan_directory_for_videos(
     directory: Path,
-    filters: List[str],
+    filters: list[str],
     recursive: bool = False,
-) -> List[Path]:
+) -> list[Path]:
     """Scan directory for video files, applying filters."""
-    video_extensions = {'.mp4', '.mkv', '.avi', '.mov', '.m4v', '.ts', '.webm'}
+    _video_extensions = {'.mp4', '.mkv', '.avi', '.mov', '.m4v', '.ts', '.webm'}
     files = []
     
     if recursive:
@@ -369,7 +368,7 @@ def transcode_worker(
     preset: str,
     crf: int,
     keep_original: bool,
-) -> Tuple[Path, bool, Optional[str]]:
+) -> tuple[Path, bool, str | None]:
     """Worker function for parallel transcoding."""
     success, error = transcode_to_target(
         input_path=source_path,
@@ -385,7 +384,7 @@ def transcode_worker(
 def batch_transcode_directory(
     directory: Path,
     target_height: int,
-    filters: Optional[List[str]] = None,
+    filters: list[str] | None = None,
     recursive: bool = False,
     parallel: int = 2,
     allow_upscale: bool = False,
@@ -393,8 +392,8 @@ def batch_transcode_directory(
     preset: str = "fast",
     crf: int = 23,
     dry_run: bool = False,
-    max_jobs: Optional[int] = None,
-) -> Dict[str, int]:
+    max_jobs: int | None = None,
+) -> dict[str, int]:
     """Batch transcode video files in a directory.
     
     Args:
@@ -434,7 +433,7 @@ def batch_transcode_directory(
     all_resolutions = probe_resolutions_parallel(video_files)
 
     # Plan transcoding jobs
-    jobs = []
+    jobs: list = []
     for episode_key, group_files in episode_groups.items():
         # Check if target resolution already exists
         target_exists = False
@@ -457,9 +456,9 @@ def batch_transcode_directory(
         # Determine output path
         source = best_source
         if keep_original:
-            output_path = source.with_stem(f"{source.stem}_{target_height}p")
+            _output_path = source.with_stem(f"{source.stem}_{target_height}p")
         else:
-            output_path = source
+            _output_path = source
 
         # Check if upscale is needed and allowed
         current_height = all_resolutions.get(source)
@@ -562,6 +561,7 @@ def _ttml_raw_to_vtt(raw_ttml: Path, vtt_out: Path) -> bool:
     """Parse raw concatenated TTML fragments and write WebVTT via ttconv."""
     try:
         import xml.etree.ElementTree as ET
+
         from ttconv.imsc.reader import to_model
         from ttconv.vtt.writer import from_model
 
@@ -629,7 +629,7 @@ def find_subtitle_files(video: Path) -> list[Path]:
     """
     video = Path(video).resolve()
     stem = video.name[: -len(video.suffix)]
-    out = []
+    out: list = []
     try:
         entries = sorted(video.parent.iterdir())
     except OSError:
@@ -781,8 +781,8 @@ def embed_subtitles(video: Path, dry_run: bool = False) -> tuple[bool, str]:
         cmd += ["-map", f"{i + 1}:0"]
     cmd += ["-c", "copy", "-c:s", "mov_text"]
     for i, s in enumerate(vtt_inputs):
-        cmd += ["-metadata:s:%d" % (len(input_streams) + i),
-                "language=%s" % _subtitle_lang_tag(s)]
+        cmd += [f"-metadata:s:{len(input_streams) + i}",
+                f"language={_subtitle_lang_tag(s)}"]
     cmd.append(str(tmp_out))
     try:
         r = subprocess.run(cmd, capture_output=True, text=True, timeout=1800)

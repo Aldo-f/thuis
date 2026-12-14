@@ -7,10 +7,9 @@ from pathlib import Path
 from unittest.mock import patch
 
 from thuis.transcoder import (
-    find_subtitle_files,
-    video_has_subtitle_stream,
-    embed_subtitles,
     _subtitle_lang_tag,
+    embed_subtitles,
+    find_subtitle_files,
 )
 
 

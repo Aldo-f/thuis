@@ -1,12 +1,15 @@
 """Test season URL expansion via GraphQL/HEAD-fallback."""
 
-import sys
 import os
+import sys
+
 # Add the repository src directory so we can import thuis.main
 sys.path.insert(0, os.path.abspath(os.path.join(os.path.dirname(__file__), '..', 'src')))
 
+from unittest.mock import MagicMock, patch
+
 import pytest
-from unittest.mock import patch, MagicMock
+
 from thuis.main import main
 
 EXPECTED_EP1 = "https://www.vrt.be/vrtmax/a-z/fc-de-kampioenen/1/f-c--de-kampioenen-s1a1/"

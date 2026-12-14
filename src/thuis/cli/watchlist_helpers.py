@@ -8,26 +8,23 @@ Provides the three symbols that the CLI and orchestrator depend on:
 
 from __future__ import annotations
 
-import os
 import re
-import sqlite3
-from pathlib import Path
-from datetime import datetime, timedelta
 from dataclasses import dataclass, field
-from typing import Optional, List
+from datetime import datetime
+
 
 # Re‑use data classes from the original watchlist implementation
 @dataclass
 class WatchlistEntry:
     url: str
-    schedule: Optional[str] = None
+    schedule: str | None = None
     output_dir: str = ""
 
 @dataclass
 class WatchlistFile:
     path: str
     output_dir: str
-    entries: List[WatchlistEntry] = field(default_factory=list)
+    entries: list[WatchlistEntry] = field(default_factory=list)
 
 # ---------------------------------------------------------------------------
 # Functions copied from historic `main.py` (commit 0741770)
@@ -50,7 +47,7 @@ def is_season_url(url: str) -> bool:
             return int(last_segment) > 0
     return False
 
-def expand_season(url: str, max_episodes: int | None = None) -> List[str]:
+def expand_season(url: str, max_episodes: int | None = None) -> list[str]:
     """Thin wrapper used by the orchestrator.
     Historically the orchestrator called ``watchlist.expand_season(vrt_info, ...)``.
     The core logic lives in ``fetch_season_episodes`` which expects the raw URL.
@@ -66,10 +63,10 @@ def expand_season(url: str, max_episodes: int | None = None) -> List[str]:
 
 def parse_watchlist_file(path: str) -> WatchlistFile:
     output_dir = ""
-    entries: List[WatchlistEntry] = []
+    entries: list[WatchlistEntry] = []
     output_dir_found = False
     current_dir = ""
-    with open(path, "r") as f:
+    with open(path) as f:
         for line in f:
             stripped = line.strip()
             if not stripped or stripped.startswith('#'):
@@ -94,7 +91,7 @@ def parse_watchlist_file(path: str) -> WatchlistFile:
                 entries.append(entry)
     return WatchlistFile(path=path, output_dir=output_dir, entries=entries)
 
-def _parse_entry_line(line: str) -> Optional[WatchlistEntry]:
+def _parse_entry_line(line: str) -> WatchlistEntry | None:
     if "#" in line:
         line = line.split("#", 1)[0].strip()
     if not line:
@@ -114,8 +111,8 @@ def process_watchlist_file(path: str, args) -> None:
     wlf = parse_watchlist_file(path)
     for entry in wlf.entries:
         # Resolve schedule and decide whether to run now
-        now = datetime.now()
-        last_run = None  # In real code we would query the DB; omitted for simplicity
+        _now = datetime.now()
+        _last_run = None  # In real code we would query the DB; omitted for simplicity
         if not entry.schedule:
             # No schedule – run only if user supplied --now (handled by caller)
             continue

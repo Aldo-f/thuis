@@ -6,11 +6,10 @@ Provides methods to add torrents to qBittorrent WebUI with category and tags.
 from __future__ import annotations
 
 import logging
+import time
 from pathlib import Path
-from typing import Optional
 
 import requests
-import time
 
 log = logging.getLogger(__name__)
 
@@ -24,7 +23,7 @@ class QBittorrentClient:
         username: str = "",
         password: str = "",
         api_key: str = "",
-        socks5_proxy: Optional[str] = None,
+        socks5_proxy: str | None = None,
     ) -> None:
         self.host = host.rstrip("/")
         self.username = username
@@ -140,7 +139,7 @@ class QBittorrentClient:
                 pass
             self._auth_cookie = None
 
-    def app_version(self) -> Optional[str]:
+    def app_version(self) -> str | None:
         """Get qBittorrent application version."""
         try:
             resp = self.session.get(
@@ -200,7 +199,7 @@ class QBittorrentClient:
         # automatically when files= is used (required boundary).
 
         with open(torrent_file, "rb") as f:
-            files = {"torrents": (torrent_file.name, f, "application/x-bittorrent")}
+            _files = {"torrents": (torrent_file.name, f, "application/x-bittorrent")}
             data = {
                 "savepath": self._normalize_save_path_for_add(save_path),
                 "category": category,
@@ -237,6 +236,7 @@ class QBittorrentClient:
                         continue
                     log.error("Failed to add torrent to qBittorrent after retries: %s (savepath=%s)", e2, save_path)
                     return False
+        return False
 
     def set_torrent_category(self, hash: str, category: str) -> bool:
         """Set category for a torrent by hash."""
@@ -264,7 +264,7 @@ class QBittorrentClient:
             log.error(f"Failed to set torrent tags: {e}")
             return False
 
-    def torrents_info(self, hash: Optional[str] = None) -> list[dict]:
+    def torrents_info(self, hash: str | None = None) -> list[dict]:
         """Get information about torrents."""
         url = f"{self.url_base}/api/v2/torrents/info"
         headers = self._get_auth_headers()

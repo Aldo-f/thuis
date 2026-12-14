@@ -24,12 +24,9 @@ Schedule formats:
 import os
 import re
 import sqlite3
-import glob
-from pathlib import Path
-from datetime import datetime, timedelta
 from dataclasses import dataclass, field
-from typing import Optional
-
+from datetime import datetime, timedelta
+from pathlib import Path
 
 # ┌─── Data Classes ───────────────────────────────────────────────────────┐
 
@@ -37,9 +34,9 @@ from typing import Optional
 class WatchlistEntry:
     """Single entry in a watchlist file."""
     url: str
-    schedule: Optional[str] = None  # e.g. "daily 08:30", "monday,wednesday", None
+    schedule: str | None = None  # e.g. "daily 08:30", "monday,wednesday", None
     output_dir: str = ""  # directory for this entry, optional override
-    category: Optional[str] = None  # qBittorrent category, optional override
+    category: str | None = None  # qBittorrent category, optional override
 
 
 @dataclass
@@ -47,7 +44,7 @@ class WatchlistFile:
     """Parsed watchlist file with output dir and entries."""
     path: str
     output_dir: str
-    default_category: Optional[str] = None
+    default_category: str | None = None
     entries: list[WatchlistEntry] = field(default_factory=list)
 
 
@@ -66,10 +63,10 @@ def parse_watchlist_file(path: str) -> WatchlistFile:
 
     # current_dir tracks the directory for entries; defaults to the file-level output_dir
     current_dir = ""
-    default_category: Optional[str] = None
-    current_category: Optional[str] = None
+    default_category: str | None = None
+    current_category: str | None = None
 
-    with open(path, "r") as f:
+    with open(path) as f:
         for line in f:
             stripped = line.strip()
 
@@ -119,7 +116,7 @@ def parse_watchlist_file(path: str) -> WatchlistFile:
     return WatchlistFile(path=path, output_dir=output_dir, default_category=default_category, entries=entries)
 
 
-def _parse_entry_line(line: str) -> Optional[WatchlistEntry]:
+def _parse_entry_line(line: str) -> WatchlistEntry | None:
     """Parse a single entry line: [schedule] URL # comment"""
     # Remove inline comments
     if "#" in line:
@@ -189,15 +186,21 @@ def ensure_output_dir(output_dir: str) -> str:
     if not p.is_dir():
         logging.getLogger(__name__).warning(
             "Output dir missing, creating: %s", output_dir)
-        p.mkdir(parents=True, exist_ok=True)
+        try:
+            p.mkdir(parents=True, exist_ok=True)
+        except OSError as exc:
+            # Uncreatable (permissions/read-only): warn, let the download
+            # command surface the real error instead of crashing here.
+            logging.getLogger(__name__).warning(
+                "Could not create output dir %s: %s", output_dir, exc)
     return output_dir
 
 
 # ┌─── Schedule Parser & Checker ─────────────────────────────────────────────┐
 
-def should_trigger(schedule: Optional[str],
+def should_trigger(schedule: str | None,
                     now: datetime,
-                    last_run: Optional[datetime]) -> bool:
+                    last_run: datetime | None) -> bool:
     """
     Check if a schedule entry should trigger at the given time.
 
@@ -221,9 +224,9 @@ def should_trigger(schedule: Optional[str],
     return False
 
 
-def trigger_skip_reason(schedule: Optional[str],
+def trigger_skip_reason(schedule: str | None,
                         now: datetime,
-                        last_run: Optional[datetime]) -> str:
+                        last_run: datetime | None) -> str:
     """
     Return a human-readable reason why should_trigger returned False.
 
@@ -241,7 +244,7 @@ def trigger_skip_reason(schedule: Optional[str],
 
 def _skip_reason_single(schedule: str,
                         now: datetime,
-                        last_run: Optional[datetime]) -> str:
+                        last_run: datetime | None) -> str:
     """Return skip reason for a single (non-comma) schedule string."""
     parts = schedule.strip().split()
     time_str = None
@@ -302,7 +305,7 @@ def _skip_reason_single(schedule: str,
 
 def _should_trigger_single(schedule: str,
                            now: datetime,
-                           last_run: Optional[datetime]) -> bool:
+                           last_run: datetime | None) -> bool:
     """
     Check a single (non-comma-separated) schedule string.
     """
@@ -327,7 +330,7 @@ def _should_trigger_single(schedule: str,
             day_part = "weekends"
         elif _is_week_interval_token(parts, p):
             # This handles "1 week" and "2 weeks" as two-word schedules
-            idx = parts.index(p)
+            _idx = parts.index(p)
             week_interval = int(p)
             day_part = "week"
         elif _is_time(p):
@@ -376,7 +379,7 @@ def _should_trigger_single(schedule: str,
 def _is_week_interval_token(parts: list[str], token: str) -> bool:
     """Check if a token is part of a week interval like '1 week' or '2 weeks'."""
     try:
-        num = int(token)
+        int(token)  # validate numeric
         idx = parts.index(token)
         if idx + 1 < len(parts):
             next_word = parts[idx + 1].lower()
@@ -441,7 +444,7 @@ def _same_day(dt1: datetime, dt2: datetime) -> bool:
 class WatchlistDB:
     """SQLite state database for watchlist tracking."""
 
-    def __init__(self, db_path: Optional[str] = None):
+    def __init__(self, db_path: str | None = None):
         if db_path is None:
             home = Path.home()
             state_dir = home / ".thuis"
@@ -487,7 +490,7 @@ class WatchlistDB:
         """)
         self.conn.commit()
 
-    def set_last_run(self, url: str, status: str = "ok", timestamp: Optional[datetime] = None):
+    def set_last_run(self, url: str, status: str = "ok", timestamp: datetime | None = None):
         """Record/update the last run time for a URL."""
         now = timestamp if timestamp is not None else datetime.now()
         cursor = self.conn.cursor()
@@ -498,7 +501,7 @@ class WatchlistDB:
         self.conn.commit()
         return now
 
-    def get_last_run(self, url: str) -> Optional[datetime]:
+    def get_last_run(self, url: str) -> datetime | None:
         """Get the last run timestamp for a URL."""
         cursor = self.conn.cursor()
         cursor.execute("SELECT last_run FROM entries WHERE url = ?", (url,))
@@ -507,14 +510,14 @@ class WatchlistDB:
             return datetime.fromisoformat(row[0])
         return None
 
-    def get_last_status(self, url: str) -> Optional[str]:
+    def get_last_status(self, url: str) -> str | None:
         """Get the last run status for a URL (e.g., 'ok', 'drm', 'failed')."""
         cursor = self.conn.cursor()
         cursor.execute("SELECT last_status FROM entries WHERE url = ?", (url,))
         row = cursor.fetchone()
         return row[0] if row else None
 
-    def get_filename_for_url(self, url: str, output_dir: str) -> Optional[str]:
+    def get_filename_for_url(self, url: str, output_dir: str) -> str | None:
         """Get the recorded filename for a URL and output_dir, if any."""
         cursor = self.conn.cursor()
         cursor.execute(
@@ -524,7 +527,7 @@ class WatchlistDB:
         row = cursor.fetchone()
         return row[0] if row else None
 
-    def set_schedule(self, url: str, schedule: Optional[str], output_dir: str):
+    def set_schedule(self, url: str, schedule: str | None, output_dir: str):
         """Set schedule and output dir for a URL."""
         cursor = self.conn.cursor()
         cursor.execute("""
@@ -533,7 +536,7 @@ class WatchlistDB:
         """, (url, schedule, output_dir))
         self.conn.commit()
 
-    def set_last_scan(self, path: str, timestamp: Optional[datetime] = None):
+    def set_last_scan(self, path: str, timestamp: datetime | None = None):
         """Record the last scan time for a watchlist file."""
         if timestamp is None:
             timestamp = datetime.now()
@@ -544,7 +547,7 @@ class WatchlistDB:
         """, (path, timestamp.isoformat()))
         self.conn.commit()
 
-    def get_last_scan(self, path: str) -> Optional[datetime]:
+    def get_last_scan(self, path: str) -> datetime | None:
         """Get the last scan time for a watchlist file."""
         cursor = self.conn.cursor()
         cursor.execute("SELECT last_scan FROM watchlist_scans WHERE path = ?", (path,))
@@ -601,10 +604,9 @@ class WatchlistDB:
         """, (show_slug, season, episode))
         self.conn.commit()
 
-    def get_cached_episodes(self, cache_key: str, max_age_hours: int = 24) -> Optional[list]:
+    def get_cached_episodes(self, cache_key: str, max_age_hours: int = 24) -> list | None:
         """Get cached episodes if still fresh (default: 24h)."""
         import json
-        from datetime import timedelta
         cursor = self.conn.cursor()
         cursor.execute("""
             SELECT episodes_json, cached_at FROM episode_cache
@@ -666,7 +668,7 @@ def check_file_exists(output_dir: str, scene_filename: str) -> bool:
 
 # ┌─── Scene Filename Generation ──────────────────────────────────────────────┐
 
-def generate_scene_filename(url: str, profile: Optional[int] = None) -> str:
+def generate_scene_filename(url: str, profile: int | None = None) -> str:
     """
     Generate a scene-compliant filename for a URL.
     Uses the existing scene_namer pipeline if available.
@@ -681,10 +683,10 @@ def generate_scene_filename(url: str, profile: Optional[int] = None) -> str:
             from .url_parser import parse_vrt_url
             vrt_info = parse_vrt_url(url)
             # Basic scene name
-            if vrt_info.show_slug and vrt_info.episode_name:
+            if vrt_info.show_slug and getattr(vrt_info, 'episode_name', None):
                 show = vrt_info.show_slug.replace("-", ".").title()
                 season = vrt_info.season or "01"
-                episode = vrt_info.episode_name or "E01"
+                episode = getattr(vrt_info, 'episode_name', None) or "E01"
                 return f"{show}.S{int(season):02d}E{int(episode):02d}.WEB-DL.AAC.x264.mp4"
             return "unknown_video.mp4"
         except Exception:

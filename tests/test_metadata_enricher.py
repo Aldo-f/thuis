@@ -2,17 +2,17 @@
 
 from __future__ import annotations
 
-import sys
 import os
+import sys
 
 sys.path.insert(0, os.path.abspath(os.path.join(os.path.dirname(__file__), "..", "src")))
 
+from unittest.mock import MagicMock, patch
+
 import pytest
 import requests
-from unittest.mock import patch, MagicMock
 
-from thuis.plugins.metadata_enricher import TMDBClient, ImgBBUploader
-
+from thuis.plugins.metadata_enricher import ImgBBUploader, TMDBClient
 
 # ---------------------------------------------------------------------------
 # Helpers

@@ -7,7 +7,6 @@ logic can be tested and reused independently.
 
 import argparse
 import os
-import sys
 from pathlib import Path
 
 # The default output directory mirrors the historic behaviour: ``media`` or the

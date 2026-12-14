@@ -1,17 +1,20 @@
-import sys
 import os
-import tempfile
 import shutil
 import subprocess
-import pytest
+import sys
+import tempfile
 from pathlib import Path
+
+import pytest
 
 # Add repository root to sys.path so we can import thuis.main
 sys.path.insert(0, os.path.abspath(os.path.join(os.path.dirname(__file__), '..', 'src')))
 from thuis.main import DEFAULT_EMAIL, DEFAULT_PASSWORD
 
-
-import pytest
+pytestmark = pytest.mark.skipif(
+    os.environ.get("THUIS_REAL_DOWNLOAD") != "1",
+    reason="real VRT MAX download test; set THUIS_REAL_DOWNLOAD=1 to run",
+)
 
 class TestRealDownload:
     """Real download tests that actually fetch videos from VRT MAX.

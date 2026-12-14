@@ -12,17 +12,16 @@ Tests cover:
 - Dry-run mode with edge cases
 """
 
-import sys
 import os
+import sys
+
 sys.path.insert(0, os.path.abspath(os.path.join(os.path.dirname(__file__), '..', 'src')))
 
-from unittest.mock import patch, MagicMock
+from unittest.mock import MagicMock, patch
 
-import pytest
-from thuis.main import main, build_yt_dlp_args, get_credentials
 from thuis.classifier import ContentType
-from thuis.url_parser import _normalize_path, parse_vrt_url
-
+from thuis.main import build_yt_dlp_args, get_credentials, main
+from thuis.url_parser import _normalize_path
 
 # ===================================================================
 # Edge case: URL with special characters (&, %, #)
@@ -950,7 +949,6 @@ def test_build_args_with_fallback_template(monkeypatch):
     monkeypatch.setenv("VRT_EMAIL", "test@example.com")
     monkeypatch.setenv("VRT_PASSWORD", "testpass")
 
-    from pathlib import Path
     with patch("thuis.main.get_yt_dlp_cmd", return_value=["/fake/yt-dlp"]):
         args = build_yt_dlp_args(["https://example.com/video"])
         idx_o = args.index("-o")
@@ -964,7 +962,6 @@ def test_build_args_handles_dry_run_flag(monkeypatch):
     monkeypatch.setenv("VRT_EMAIL", "test@example.com")
     monkeypatch.setenv("VRT_PASSWORD", "testpass")
 
-    from pathlib import Path
     with patch("thuis.main.get_yt_dlp_cmd", return_value=["/fake/yt-dlp"]):
         args = build_yt_dlp_args(
             ["https://example.com/video"],

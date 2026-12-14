@@ -4,7 +4,7 @@ import os
 import sys
 import tempfile
 from pathlib import Path
-from unittest.mock import patch, MagicMock, mock_open, PropertyMock
+from unittest.mock import MagicMock, patch
 
 import pytest
 
@@ -12,13 +12,13 @@ import pytest
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), "..", "src"))
 
 from thuis.cdm import (
-    get_cdm_cache_dir,
-    get_cdm_path,
-    validate_cdm,
-    ensure_cdm,
     CDM_SOURCES,
     DEFAULT_CDM_CACHE,
     DEFAULT_CDM_FILENAME,
+    ensure_cdm,
+    get_cdm_cache_dir,
+    get_cdm_path,
+    validate_cdm,
 )
 
 
@@ -217,16 +217,16 @@ class TestFetchCdm:
             with patch("thuis.cdm.download_file", side_effect=mock_download):
                 with patch("thuis.cdm.validate_cdm", side_effect=mock_validate):
                     with patch("thuis.cdm.extract_wvd_from_zip", return_value=None):
-                        from thuis.cdm import fetch_cdm
+                        pass
                         # Can't easily test fetch_cdm directly due to tempfile usage
                         # but the integration is tested via ensure_cdm
 
     def test_zip_extraction_with_wvd(self, tmp_path):
         """Extracts .wvd from zip archive."""
-        from thuis.cdm import extract_wvd_from_zip
-        
         # Create a zip with a .wvd inside
         import zipfile
+
+        from thuis.cdm import extract_wvd_from_zip
         zip_path = tmp_path / "test.zip"
         wvd_content = b"fake wvd"
         
@@ -239,9 +239,9 @@ class TestFetchCdm:
 
     def test_zip_extraction_with_keymaterial(self, tmp_path):
         """Assembles .wvd from private_key.pem + client_id.bin in zip."""
-        from thuis.cdm import extract_wvd_from_zip
-        
         import zipfile
+
+        from thuis.cdm import extract_wvd_from_zip
         zip_path = tmp_path / "test.zip"
         
         with zipfile.ZipFile(zip_path, 'w') as zf:
@@ -337,7 +337,6 @@ class TestIntegration:
         
         with patch("thuis.cdm.validate_cdm", return_value=False):
             with patch("thuis.cdm.fetch_cdm", return_value=None):
-                import logging
                 with patch("thuis.cdm.logger.warning") as mock_warn:
                     result = ensure_cdm()
                     assert result is None

@@ -10,9 +10,7 @@ import subprocess
 from pathlib import Path
 from unittest.mock import MagicMock
 
-import pytest
 from thuis.codec_detector import detect_codecs
-
 
 # ===================================================================
 # Real subprocess (no mocking) — error paths

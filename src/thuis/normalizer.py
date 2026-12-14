@@ -16,7 +16,6 @@ from thuis.scene_namer import build_tv_filename
 from thuis.show_resolver import resolve_show_title
 from thuis.transcoder import get_video_resolution
 
-
 # ---------------------------------------------------------------------------
 # Public API
 # ---------------------------------------------------------------------------

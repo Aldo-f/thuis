@@ -1,13 +1,15 @@
 """Tests for ext_to_client — uploads .torrent files to ext.to."""
 
-import sys
 import os
+import sys
 
 sys.path.insert(0, os.path.abspath(os.path.join(os.path.dirname(__file__), "..", "src")))
 
-import pytest
 from pathlib import Path
-from unittest.mock import patch, MagicMock
+from unittest.mock import MagicMock, patch
+
+import pytest
+
 from thuis.plugins.ext_to_client import ExtToClient
 
 

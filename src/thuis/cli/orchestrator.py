@@ -10,13 +10,12 @@ from __future__ import annotations
 
 import signal
 import sys
-from typing import List
+from typing import Any
 
 # Non‑circular imports – these modules do not import ``thuis.main``.
-from thuis.classifier import classify, ContentType
+from thuis.classifier import ContentType, classify
 from thuis.metadata_fetcher import fetch_metadata
 from thuis.scene_namer import build_tv_filename
-from typing import Any
 
 
 def _process_url(url: str, args: Any) -> int:
@@ -27,16 +26,15 @@ def _process_url(url: str, args: Any) -> int:
     implementation.
     """
     # Lazy imports to avoid circular dependency on ``thuis.main``.
-    from thuis.main import (
-        url_parser,
-        build_yt_dlp_args,
-        _run_ytdlp_with_drm_detection,
-    )
     # Import the watchlist helpers directly to avoid circular import
     from thuis.cli.watchlist_helpers import (
-        is_season_url,
         expand_season,
-        process_watchlist_file,
+        is_season_url,
+    )
+    from thuis.main import (
+        _run_ytdlp_with_drm_detection,
+        build_yt_dlp_args,
+        url_parser,
     )
 
     # 1. Parse the URL (may raise ValueError which the caller handles).

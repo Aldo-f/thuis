@@ -11,15 +11,14 @@ This is a simple wrapper that:
 - Works on both Linux and Windows
 """
 
-import sys
-import os
 import json
+import os
 import re
+import sys
+import time
+import urllib.request
 from datetime import datetime
 from urllib.parse import urlparse
-import urllib.request
-import signal
-import time
 
 # GraphQL query for paginated tile list (cursor-based pagination)
 _LIST_QUERY = """
@@ -65,7 +64,7 @@ query PaginatedTileListPage($listId: ID!, $after: ID) {
 def _execute_graphql_query(query: str, variables: dict | None = None) -> dict | None:
     """Execute a GraphQL query against the VRT MAX API and return the JSON response.
     Returns None on failure."""
-    data = {"query": query}
+    data: dict = {"query": query}
     if variables:
         data["variables"] = variables
     data_bytes = json.dumps(data).encode('utf-8')
@@ -99,14 +98,13 @@ project_root = os.path.abspath(os.path.join(os.path.dirname(__file__), '..', '..
 sys.path.insert(0, project_root)
 sys.path.insert(0, os.path.join(project_root, 'src'))
 sys.path.insert(0, os.path.join(project_root, 'src', 'thuis'))
+import logging
+import platform
 import shutil
 import subprocess
-import tempfile
-import platform
-import logging
-import json
 from pathlib import Path
 from typing import Any
+
 try:
     from .filename_parser import parse_filename
 except ImportError:
@@ -115,20 +113,19 @@ except ImportError:
 # Import scene naming pipeline modules
 try:
     # When used as part of a package
-    from . import url_parser, classifier, metadata_fetcher, scene_namer, transcoder
+    from . import classifier, metadata_fetcher, scene_namer, transcoder, url_parser  # noqa: F401
 except ImportError:
     # When run directly
-    import url_parser
     import classifier
     import metadata_fetcher
     import scene_namer
-    import transcoder
+    import url_parser
 
 # Import DRM decrypt worker (optional, via external plugin)
 try:
     from . import drm_decrypt
 except ImportError:
-    drm_decrypt = None  # DRM not available; enable with separate repo using --enable-drm flag
+    drm_decrypt = None  # type: ignore[assignment]  # DRM not available; enable with separate repo using --enable-drm flag
 
 # Import config loader
 try:
@@ -211,7 +208,7 @@ def _guess_episode_urls(show_slug: str, season: int, max_episodes: int | None = 
     Returns list of valid episode URLs."""
     import urllib.error
     
-    episodes = []
+    episodes: list = []
     episode = 1
     max_episodes_hard = max_episodes if max_episodes is not None else 500  # Hard safety limit
 
@@ -244,7 +241,7 @@ def _guess_episode_urls(show_slug: str, season: int, max_episodes: int | None = 
                 except urllib.error.HTTPError as e:
                     try:
                         body_preview = e.read(500).decode("utf-8", errors="ignore")
-                    except:
+                    except Exception:
                         body_preview = ""
                     if not _is_not_found(e.code, body_preview):
                         logger.debug("HEAD found episode %s via HTTPError %s: %s", episode, e.code, url)
@@ -922,7 +919,7 @@ def fetch_season_episodes(url: str, max_episodes: int | None = None) -> list[str
     """Extract show slug and season number from URL, then query the VRT MAX
     GraphQL API to collect episode URLs for that season.
     Falls back to HEAD-guessing when the API yields no results."""
-    from urllib.parse import urlparse, parse_qs
+    from urllib.parse import parse_qs, urlparse
 
     try:
         parsed = urlparse(url)
@@ -1031,8 +1028,8 @@ def _resolve_podcast_stream_url(episode_url: str) -> tuple[str, str] | None:
     Returns None on failure.
     """
     try:
-        import yt_dlp.extractor.vrt as vrt_ext
         import yt_dlp
+        import yt_dlp.extractor.vrt as vrt_ext
 
         page_id = urlparse(episode_url).path.rstrip("/")
 
@@ -1074,7 +1071,7 @@ def _fetch_podcast_episodes(url: str, slug: str, max_episodes: int | None = None
 
     parsed = urlparse(url)
     path = parsed.path.rstrip('/')
-    prefix = '/'.join(path.split('/')[:5])  # /vrtmax/podcasts/<station>/<letter>
+    _prefix = '/'.join(path.split('/')[:5])  # /vrtmax/podcasts/<station>/<letter>
 
     _PAGE_QUERY = """
     query($pageId: ID!) {
@@ -1333,6 +1330,7 @@ options:
 def torrent_upload_subcommand(args) -> int:
     """Scan *args.directory* for video files and run postprocess plugins on each."""
     from pathlib import Path
+
     from thuis.plugin_host import PluginManager, PostprocessContext
 
     logger = setup_logging(getattr(args, "log_level", None))
@@ -1403,8 +1401,9 @@ def _run_normalize_from_argv(argv: list[str]) -> None:
     if not argv or argv[0] in ("-h", "--help"):
         print(_NORMALIZE_HELP)
         return
-    from thuis.normalizer import run_normalize
     from pathlib import Path
+
+    from thuis.normalizer import run_normalize
     directory = Path(argv[0])
     if not directory.is_dir():
         print(f"Fout: directory bestaat niet: {directory}")
@@ -1416,16 +1415,17 @@ def _run_normalize_from_argv(argv: list[str]) -> None:
 
 def _run_watchlist(args) -> None:
     """Run watchlist mode: check schedules and download due entries."""
+    from datetime import datetime
     from pathlib import Path as _Path
+
     from thuis.watchlist import (
+        WatchlistDB,
+        ensure_output_dir,
         parse_watchlist_file,
         resolve_output_dir,
-        ensure_output_dir,
-        WatchlistDB,
         should_trigger,
         trigger_skip_reason,
     )
-    from datetime import datetime
 
     now = datetime.now()
     db = WatchlistDB()
@@ -1528,7 +1528,7 @@ def _qb_torrents_cache(cfg: dict[str, Any]) -> list[dict[str, Any]]:
     as before). Reads qBittorrent credentials from config, not hardcoded.
     """
     if _QB_TORRENTS_CACHE["data"] is not None:
-        return _QB_TORRENTS_CACHE["data"]
+        return _QB_TORRENTS_CACHE["data"] or []
     try:
         from .plugins.qbittorrent_client import QBittorrentClient
         qb = (cfg.get("plugins", {}) or {}).get("torrent_uploader", {}) or {}
@@ -1547,7 +1547,7 @@ def _qb_torrents_cache(cfg: dict[str, Any]) -> list[dict[str, Any]]:
     except Exception as exc:
         logger.warning("QB cache: could not fetch torrent info: %s", exc)
         _QB_TORRENTS_CACHE["data"] = []
-    return _QB_TORRENTS_CACHE["data"]
+    return _QB_TORRENTS_CACHE["data"] or []
 
 
 def _is_seeding_in_qb(filename: str, torrents: list[dict[str, Any]]) -> bool:
@@ -1562,15 +1562,15 @@ def _is_seeding_in_qb(filename: str, torrents: list[dict[str, Any]]) -> bool:
 
 
 def main():
-    import signal as _sig
     import os as _os
+    import signal as _sig
     def _on_sigint(signum, frame):
         print("\nInterrupted by user", flush=True)
         _os._exit(1)
     _sig.signal(_sig.SIGINT, _on_sigint)
     import argparse
-    from pathlib import Path
     import re
+    from pathlib import Path
     parser = argparse.ArgumentParser(
         description="Download VRT MAX videos using yt-dlp (POC)",
         epilog="""examples:
@@ -1667,6 +1667,7 @@ def main():
         if not args.transcode:
             sys.exit("Error: --transcode is required when using --input-dir")
         from pathlib import Path
+
         import transcoder
         
         target_height = transcoder.parse_target_height(args.transcode)
@@ -1687,7 +1688,7 @@ def main():
             max_jobs=args.max,
         )
         
-        print(f"\n=== Batch Transcode Summary ===")
+        print("\n=== Batch Transcode Summary ===")
         print(f"Total:     {stats['total']}")
         print(f"Transcoded: {stats['transcoded']}")
         print(f"Skipped:    {stats['skipped']}")
@@ -1762,7 +1763,7 @@ def main():
                 print(f"Found {len(playlist)} episode(s) across all seasons", flush=True)
                 expanded_urls.extend(playlist)
             else:
-                print(f"No episodes found for any season, using URL as-is", flush=True)
+                print("No episodes found for any season, using URL as-is", flush=True)
                 expanded_urls.append(u)
         elif "/vrtmax/podcasts/" in u and u.rstrip("/").count("/") >= 5:
             # Podcast show-level URL (…/podcasts/<station>/<letter>/<slug>)
@@ -1774,7 +1775,7 @@ def main():
                 print(f"Found {len(playlist)} podcast episode(s)", flush=True)
                 expanded_urls.extend(playlist)
             else:
-                print(f"No podcast episodes found, using URL as-is", flush=True)
+                print("No podcast episodes found, using URL as-is", flush=True)
                 expanded_urls.append(u)
         else:
             expanded_urls.append(u)
@@ -2565,12 +2566,12 @@ def main():
             non_drm_results = [r for r in results if r != "drm"]
             
             if drm_results and not non_drm_results:
-                print(f"\n=== DRM Summary ===")
+                print("\n=== DRM Summary ===")
                 print(f"Total DRM protected: {len(drm_results)}")
-                print(f"No downloadable content found.")
+                print("No downloadable content found.")
                 sys.exit(0)
             if drm_results and non_drm_results:
-                print(f"\n=== DRM Summary ===")
+                print("\n=== DRM Summary ===")
                 print(f"DRM protected: {len(drm_results)}")
                 print(f"Other results: {len(non_drm_results)}")
                 if any(r != 0 for r in non_drm_results):
@@ -2594,11 +2595,10 @@ def main():
 # them from ``thuis.main`` (they live in ``thuis.cli.watchlist_helpers`` now).
 # ---------------------------------------------------------------------------
 from thuis.cli.watchlist_helpers import (  # noqa: E402,F401
-    is_season_url,
     expand_season,
+    is_season_url,
     process_watchlist_file,
 )
-
 
 if __name__ == "__main__":
     main()

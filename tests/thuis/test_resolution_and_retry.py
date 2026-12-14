@@ -10,13 +10,13 @@ Tests cover:
    exists.
 """
 
-from unittest.mock import patch, MagicMock
 from pathlib import Path
+from unittest.mock import MagicMock, patch
 
 import pytest
-from thuis import classifier
-from thuis.main import normalize_resolution, VALIDATIONS, build_yt_dlp_args
 
+from thuis import classifier
+from thuis.main import build_yt_dlp_args, normalize_resolution
 
 # ===================================================================
 # normalize_resolution
@@ -64,6 +64,7 @@ class TestResolutionValidation:
     def test_known_resolution_does_not_warn(self, caplog):
         """Resolutions 720, 1080, 1440, 2160 are each treated as valid."""
         import logging
+
         from thuis.main import main
 
         caplog.set_level(logging.WARNING)
@@ -99,6 +100,7 @@ class TestResolutionValidation:
     def test_unknown_resolution_warns(self, caplog):
         """Resolution 480 (not in VALIDATIONS) logs a warning."""
         import logging
+
         from thuis.main import main
 
         caplog.set_level(logging.WARNING)
@@ -272,6 +274,7 @@ class TestRetrySkip:
         """If --retry flag is set and the output file already exists,
         the URL is skipped and subprocess.run is NOT called."""
         import logging
+
         from thuis.main import main
 
         caplog.set_level(logging.INFO)
@@ -286,8 +289,8 @@ class TestRetrySkip:
              patch("thuis.main.classifier.classify") as mock_classify, \
              patch("thuis.main.scene_namer.build_tv_filename") as mock_build, \
              patch("thuis.main.os.access", return_value=True), \
-             patch("thuis.main.Path.exists", return_value=True) as mock_exists, \
-             patch("thuis.main.Path.glob", return_value=[Path("Thuisow.S01E01.mp4")]) as mock_glob, \
+             patch("thuis.main.Path.exists", return_value=True), \
+             patch("thuis.main.Path.glob", return_value=[Path("Thuisow.S01E01.mp4")]), \
              patch("thuis.main._run_ytdlp_with_drm_detection") as mock_run:
 
             mock_parse.return_value = MagicMock(
@@ -328,7 +331,7 @@ class TestRetrySkip:
              patch("thuis.main.classifier.classify") as mock_classify, \
              patch("thuis.main.scene_namer.build_tv_filename") as mock_build, \
              patch("thuis.main.os.access", return_value=True), \
-             patch("thuis.main.Path.exists", return_value=False) as mock_exists, \
+             patch("thuis.main.Path.exists", return_value=False), \
              patch("thuis.main._run_ytdlp_with_drm_detection") as mock_run:
 
             mock_parse.return_value = MagicMock(

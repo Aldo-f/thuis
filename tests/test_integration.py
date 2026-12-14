@@ -12,18 +12,17 @@ Test scenarios:
   - Dry-run mode → --simulate flag with scene filename still applied
 """
 
-import sys
 import os
+import sys
 
 # Add src/ to sys.path so we can import thuis modules
 sys.path.insert(0, os.path.abspath(os.path.join(os.path.dirname(__file__), "..", "src")))
 
-from unittest.mock import patch, MagicMock
+from unittest.mock import patch
 
-from thuis.main import main
 from thuis.classifier import ContentType
+from thuis.main import main
 from thuis.url_parser import VrtUrlInfo
-
 
 # ---------------------------------------------------------------------------
 # TV URL

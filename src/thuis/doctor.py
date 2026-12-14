@@ -11,25 +11,24 @@ System health checks and auto-fix for the DRM pipeline:
 - config.local.yaml existence (secrets live here; gitignored)
 """
 
-import os
-import sys
-import subprocess
-import shutil
 import logging
+import os
+import shutil
+import subprocess
+import sys
 from dataclasses import dataclass
 from pathlib import Path
-from typing import Optional, List, Tuple
 
 # Reuse from existing modules
 try:
-    from .drm_decrypt import find_binary, DECRYPTION_ENGINES, REQUIRED_BINARIES
+    from .drm_decrypt import DECRYPTION_ENGINES, REQUIRED_BINARIES, find_binary
 except ImportError:
-    from thuis.drm_decrypt import find_binary, DECRYPTION_ENGINES, REQUIRED_BINARIES
+    from thuis.drm_decrypt import DECRYPTION_ENGINES, REQUIRED_BINARIES, find_binary
 
 try:
-    from .cdm import ensure_cdm, get_cdm_cache_dir
+    from .cdm import ensure_cdm, get_cdm_cache_dir  # noqa: F401  (availability probe)
 except ImportError:
-    from thuis.cdm import ensure_cdm, get_cdm_cache_dir
+    from thuis.cdm import get_cdm_cache_dir
 
 try:
     from .main import get_decrypt_policy
@@ -63,13 +62,13 @@ class Doctor:
 
     def __init__(self, verbose: bool = False):
         self.verbose = verbose
-        self.results: List[CheckResult] = []
+        self.results: list[CheckResult] = []
 
     def _log(self, msg: str, level: str = "info") -> None:
         if self.verbose or level in ("warning", "error"):
             getattr(logger, level)(msg)
 
-    def run_all_checks(self) -> List[CheckResult]:
+    def run_all_checks(self) -> list[CheckResult]:
         self.results = [
             self.check_python_deps(),
             self.check_decryption_engines(),
@@ -219,7 +218,7 @@ class Doctor:
             )
         return CheckResult(name="Local Config", passed=True, message="config.local.yaml present")
 
-    def format_report(self, results: List[CheckResult]) -> str:
+    def format_report(self, results: list[CheckResult]) -> str:
         lines = []
         lines.append(f"{Colors.BOLD}{Colors.CYAN}=== thuis Doctor Report ==={Colors.RESET}\n")
         passed = sum(r.passed for r in results)
@@ -240,7 +239,7 @@ class Doctor:
         return "\n".join(lines)
 
     # ---------- auto‑fix utilities ----------
-    def auto_fix(self, results: List[CheckResult]) -> Tuple[int, int]:
+    def auto_fix(self, results: list[CheckResult]) -> tuple[int, int]:
         fixed = failed = 0
         for r in results:
             if r.passed or not r.fixable:
@@ -336,7 +335,7 @@ class Doctor:
             return False
 
     # ---------- helper methods ----------
-    def _detect_package_manager(self) -> Optional[str]:
+    def _detect_package_manager(self) -> str | None:
         if shutil.which("apt"):
             return "apt"
         if shutil.which("brew"):
@@ -349,7 +348,7 @@ class Doctor:
             return "choco"
         return None
 
-    def _run_with_sudo(self, cmd: List[str]) -> bool:
+    def _run_with_sudo(self, cmd: list[str]) -> bool:
         print(f"{Colors.YELLOW}This requires sudo. Command: {' '.join(cmd)}{Colors.RESET}")
         try:
             res = subprocess.run(["sudo"] + cmd, timeout=120)
@@ -358,12 +357,12 @@ class Doctor:
             self._log(f"sudo failed: {e}", "error")
             return False
 
-    def _apt_install(self, pkgs: List[str]) -> bool:
+    def _apt_install(self, pkgs: list[str]) -> bool:
         if not self._run_with_sudo(["apt", "update"]):
             return False
         return self._run_with_sudo(["apt", "install", "-y"] + pkgs)
 
-    def _brew_install(self, pkgs: List[str]) -> bool:
+    def _brew_install(self, pkgs: list[str]) -> bool:
         try:
             res = subprocess.run(["brew", "install"] + pkgs, timeout=180)
             return res.returncode == 0
@@ -371,13 +370,13 @@ class Doctor:
             self._log(f"brew failed: {e}", "error")
             return False
 
-    def _pacman_install(self, pkgs: List[str]) -> bool:
+    def _pacman_install(self, pkgs: list[str]) -> bool:
         return self._run_with_sudo(["pacman", "-S", "--noconfirm"] + pkgs)
 
-    def _dnf_install(self, pkgs: List[str]) -> bool:
+    def _dnf_install(self, pkgs: list[str]) -> bool:
         return self._run_with_sudo(["dnf", "install", "-y"] + pkgs)
 
-    def _choco_install(self, pkgs: List[str]) -> bool:
+    def _choco_install(self, pkgs: list[str]) -> bool:
         try:
             res = subprocess.run(["choco", "install", "-y"] + pkgs, timeout=180)
             return res.returncode == 0

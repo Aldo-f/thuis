@@ -1,6 +1,16 @@
+from unittest.mock import MagicMock, patch
+
 import pytest
-from thuis.main import canonical_slug, is_season_url, fetch_season_episodes, _get_list_id, _guess_episode_urls, _is_not_found
-from unittest.mock import patch, MagicMock
+
+from thuis.main import (
+    _get_list_id,
+    _guess_episode_urls,
+    _is_not_found,
+    canonical_slug,
+    fetch_season_episodes,
+    is_season_url,
+)
+
 
 def test_canonical_slug():
     assert canonical_slug("F.C. De Kampioenen") == "f-c--de-kampioenen"
@@ -9,11 +19,11 @@ def test_canonical_slug():
     assert canonical_slug("A&B") == "a-and-b"
 
 def test_is_season_url():
-    assert is_season_url("https://www.vrt.be/vrtmax/a-z/fc-de-kampioenen/2/") == True
-    assert is_season_url("https://www.vrt.be/vrtmax/a-z/fc-de-kampioenen/2") == True
-    assert is_season_url("https://www.vrt.be/vrtmax/a-z/fc-de-kampioenen/?seizoen=seizoen-2") == True
-    assert is_season_url("https://www.vrt.be/vrtmax/a/show/123/") == False
-    assert is_season_url("https://www.vrt.be/vrtmax/a/show/123") == False
+    assert is_season_url("https://www.vrt.be/vrtmax/a-z/fc-de-kampioenen/2/")
+    assert is_season_url("https://www.vrt.be/vrtmax/a-z/fc-de-kampioenen/2")
+    assert is_season_url("https://www.vrt.be/vrtmax/a-z/fc-de-kampioenen/?seizoen=seizoen-2")
+    assert not is_season_url("https://www.vrt.be/vrtmax/a/show/123/")
+    assert not is_season_url("https://www.vrt.be/vrtmax/a/show/123")
 
 @patch('thuis.main._get_list_id')
 @patch('thuis.main._execute_graphql_query')

@@ -14,14 +14,14 @@ try:
     from .codec_map import lookup_codec, parse_resolution
 except ImportError:
     # Standalone execution (e.g. `python src/thuis/metadata_fetcher.py`)
-    import importlib, os as _os
+    import os as _os
     _src = _os.path.join(_os.path.dirname(__file__))
     if _src not in sys.path:
         sys.path.insert(0, _src)
     from codec_map import lookup_codec, parse_resolution
 
 # Backward-compatibility alias — CODEC_MAP was previously defined locally
-CODEC_MAP: dict[str, str] = lookup_codec.__module__  # type: ignore[misc]
+CODEC_MAP: dict[str, str] = {}  # replaced by re-export below
 # Re-export the original CODEC_MAP for tests that import it
 try:
     from .codec_map import CODEC_MAP as _CODEC_MAP  # noqa: F401

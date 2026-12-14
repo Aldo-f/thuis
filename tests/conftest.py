@@ -15,8 +15,9 @@ def _tmp_db_path():
     return os.path.join(tempfile.gettempdir(), "thuis_test_state.db")
 
 
-import pytest
 from unittest.mock import patch
+
+import pytest
 
 
 @pytest.fixture(autouse=True)

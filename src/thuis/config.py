@@ -2,7 +2,8 @@
 
 import os
 from pathlib import Path
-from typing import Any, Dict, Optional
+from typing import Any
+
 import yaml
 
 
@@ -18,7 +19,7 @@ def find_config_dir() -> Path:
     return Path.cwd()
 
 
-def load_config(config_dir: Optional[Path] = None) -> Dict[str, Any]:
+def load_config(config_dir: Path | None = None) -> dict[str, Any]:
     """Load configuration from config.yaml and optionally config.local.yaml.
 
     Args:
@@ -30,18 +31,18 @@ def load_config(config_dir: Optional[Path] = None) -> Dict[str, Any]:
     if config_dir is None:
         config_dir = find_config_dir()
 
-    config: Dict[str, Any] = {}
+    config: dict[str, Any] = {}
 
     # Load base config
     base_config = config_dir / "config.yaml"
     if base_config.exists():
-        with open(base_config, "r") as f:
+        with open(base_config) as f:
             config = yaml.safe_load(f) or {}
 
     # Load local overrides (gitignored)
     local_config = config_dir / "config.local.yaml"
     if local_config.exists():
-        with open(local_config, "r") as f:
+        with open(local_config) as f:
             local = yaml.safe_load(f) or {}
             # Deep merge
             config = deep_merge(config, local)
@@ -62,7 +63,7 @@ def load_config(config_dir: Optional[Path] = None) -> Dict[str, Any]:
     return config
 
 
-def deep_merge(base: Dict[str, Any], override: Dict[str, Any]) -> Dict[str, Any]:
+def deep_merge(base: dict[str, Any], override: dict[str, Any]) -> dict[str, Any]:
     """Recursively merge two dictionaries."""
     result = base.copy()
     for key, value in override.items():
@@ -73,7 +74,7 @@ def deep_merge(base: Dict[str, Any], override: Dict[str, Any]) -> Dict[str, Any]
     return result
 
 
-def apply_env_overrides(config: Dict[str, Any], overrides: Dict[str, Optional[str]]) -> None:
+def apply_env_overrides(config: dict[str, Any], overrides: dict[str, Any]) -> None:
     """Apply environment variable overrides to config using dot notation keys."""
     for key, value in overrides.items():
         if value is None or value == "":
@@ -86,10 +87,10 @@ def apply_env_overrides(config: Dict[str, Any], overrides: Dict[str, Optional[st
 
 
 # Singleton pattern for global config access
-_config: Optional[Dict[str, Any]] = None
+_config: dict[str, Any] | None = None
 
 
-def get_config(config_dir: Optional[Path] = None) -> Dict[str, Any]:
+def get_config(config_dir: Path | None = None) -> dict[str, Any]:
     """Get the global configuration (cached)."""
     global _config
     if _config is None:

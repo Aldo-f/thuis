@@ -8,7 +8,7 @@ episode, and resolution information.
 import re
 from dataclasses import dataclass
 from pathlib import Path
-from typing import Any, Optional
+from typing import Any
 
 
 @dataclass
@@ -27,7 +27,7 @@ class ParsedFilename:
     show_slug: str
     season: int
     episode: int
-    resolution: Optional[str]
+    resolution: str | None
     is_duplicate: bool
     is_part: bool
     original_path: Path
@@ -77,7 +77,7 @@ _RE_FALLBACK = re.compile(r'^[sS](\d+)[eE](\d+)$')
 _RE_RESOLUTION = re.compile(r'^(\d+)[pP]$')
 
 
-def parse_filename(path: Path | str) -> Optional[ParsedFilename]:
+def parse_filename(path: Path | str) -> ParsedFilename | None:
     """Parse a video filename into structured components.
 
     Handles scene naming conventions, .part partial downloads, and duplicate markers.
@@ -146,7 +146,7 @@ def parse_filename(path: Path | str) -> Optional[ParsedFilename]:
             episode = int(fm.group(2))
 
             # Look for resolution in parts after the sXXeYY marker
-            resolution: Optional[str] = None
+            resolution: str | None = None
             for candidate in parts[idx + 1:]:
                 rm = _RE_RESOLUTION.match(candidate)
                 if rm:

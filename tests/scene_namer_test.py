@@ -1,20 +1,20 @@
 """Tests for thuis.scene_namer — scene-compliant filename builder."""
 
-import sys
 import os
+import sys
 
 sys.path.insert(0, os.path.abspath(os.path.join(os.path.dirname(__file__), "..", "src")))
 
 import pytest
+
 from thuis.scene_namer import (
     CODEC_MAP,
-    lookup_codec,
-    normalize_show_name,
-    build_tv_filename,
     build_movie_filename,
     build_special_filename,
+    build_tv_filename,
+    lookup_codec,
+    normalize_show_name,
 )
-
 
 # ---------------------------------------------------------------------------
 # lookup_codec

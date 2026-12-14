@@ -16,11 +16,10 @@ Exit codes:
     2 = usage error
 """
 
+import argparse
 import os
 import sys
-import argparse
 from pathlib import Path
-from typing import Optional, List, Tuple
 
 # Try to import pywidevine for validation
 try:
@@ -47,14 +46,14 @@ def get_cdm_cache_dir() -> Path:
     return path
 
 
-def find_wvd_files(cache_dir: Path) -> List[Path]:
+def find_wvd_files(cache_dir: Path) -> list[Path]:
     """Find all .wvd files in the cache directory."""
     if not cache_dir.exists():
         return []
     return list(cache_dir.glob("*.wvd"))
 
 
-def validate_wvd(wvd_path: Path) -> Tuple[bool, str]:
+def validate_wvd(wvd_path: Path) -> tuple[bool, str]:
     """
     Validate a .wvd file using pywidevine.
     
@@ -177,7 +176,7 @@ def print_extraction_guide():
     print(guide)
 
 
-def validate_cache(cache_dir: Path, verbose: bool = True) -> Tuple[int, Optional[Path]]:
+def validate_cache(cache_dir: Path, verbose: bool = True) -> tuple[int, Path | None]:
     """
     Validate all .wvd files in cache directory.
     
@@ -213,7 +212,7 @@ def validate_cache(cache_dir: Path, verbose: bool = True) -> Tuple[int, Optional
         
         if is_valid:
             if verbose:
-                print(f"   ✅ VALID")
+                print("   ✅ VALID")
                 print(f"   {details}")
             valid_wvd = wvd_path
             break
@@ -295,4 +294,5 @@ if __name__ == "__main__":
 
 # Expose internal implementation for testing
 import sys as _sys
+
 _impl = _sys.modules[__name__]

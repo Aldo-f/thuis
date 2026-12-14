@@ -11,13 +11,8 @@ mocked so no real VRT API or ffprobe calls are made.
 import os
 import time
 from pathlib import Path
-from unittest.mock import MagicMock
 
-import pytest
-
-from thuis.codec_detector import detect_codecs
 from thuis.normalizer import run_normalize
-from thuis.show_resolver import resolve_show_title
 
 # ---------------------------------------------------------------------------
 # Helpers

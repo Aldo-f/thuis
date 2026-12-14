@@ -5,18 +5,17 @@ from __future__ import annotations
 import os
 import sys
 from pathlib import Path
-from unittest.mock import patch, MagicMock
+from unittest.mock import MagicMock, patch
 
 import pytest
 
 sys.path.insert(0, os.path.abspath(os.path.join(os.path.dirname(__file__), "..", "src")))
 
 from thuis.plugin_host import (
-    PostprocessContext,
     PluginManager,
+    PostprocessContext,
     load_entry_point_plugins,
 )
-
 
 # ---------------------------------------------------------------------------
 # Baseline: entry_points returns empty when no plugins installed

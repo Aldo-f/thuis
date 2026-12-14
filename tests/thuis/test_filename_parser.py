@@ -7,9 +7,7 @@ parsing, and rejection of non-media filenames.
 
 from pathlib import Path
 
-import pytest
 from thuis.filename_parser import parse_filename
-
 
 # ===================================================================
 # Scene-style primary regex matches

@@ -49,7 +49,7 @@ class TriblerClient:
         try:
             # Read torrent file and base64-encode it
             torrent_bytes = torrent_path.read_bytes()
-            torrent_b64 = base64.b64encode(torrent_bytes).decode("ascii")
+            _torrent_b64 = base64.b64encode(torrent_bytes).decode("ascii")
 
             url = f"{self._base_url}/downloads"
             params = {

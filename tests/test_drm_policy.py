@@ -2,14 +2,13 @@
 
 import os
 import sys
-from unittest.mock import patch
 
 import pytest
 
 # Ensure src is on path
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), "..", "src"))
 
-from thuis.main import get_decrypt_policy, _is_drm_content
+from thuis.main import _is_drm_content, get_decrypt_policy
 
 
 class TestGetDecryptPolicy:
@@ -102,7 +101,7 @@ class TestDRMPolicyGateIntegration:
 
     def test_drm_skip_when_policy_no(self, monkeypatch, capsys):
         """When DECRYPT_DRM=no and content is DRM -> skip with log."""
-        from thuis.main import get_decrypt_policy, _is_drm_content
+        from thuis.main import _is_drm_content, get_decrypt_policy
 
         monkeypatch.setenv("DECRYPT_DRM", "no")
         policy = get_decrypt_policy()
@@ -128,7 +127,7 @@ class TestDRMPolicyGateIntegration:
 
     def test_drm_proceed_when_policy_yes(self, monkeypatch):
         """When DECRYPT_DRM=yes and content is DRM -> proceed (no skip)."""
-        from thuis.main import get_decrypt_policy, _is_drm_content
+        from thuis.main import _is_drm_content, get_decrypt_policy
 
         monkeypatch.setenv("DECRYPT_DRM", "yes")
         policy = get_decrypt_policy()
@@ -149,7 +148,7 @@ class TestDRMPolicyGateIntegration:
 
     def test_non_drm_proceeds_regardless_of_policy(self, monkeypatch):
         """Non-DRM content proceeds regardless of DECRYPT_DRM setting."""
-        from thuis.main import get_decrypt_policy, _is_drm_content
+        from thuis.main import _is_drm_content, get_decrypt_policy
 
         monkeypatch.setenv("DECRYPT_DRM", "no")
         policy = get_decrypt_policy()

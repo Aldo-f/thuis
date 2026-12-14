@@ -1,13 +1,14 @@
 """Tests for thuis.url_parser — VRT MAX URL parser."""
 
-import sys
 import os
+import sys
 
 # Add the repository src directory to sys.path so we can import thuis.url_parser
 sys.path.insert(0, os.path.abspath(os.path.join(os.path.dirname(__file__), "..", "src")))
 
 import pytest
-from thuis.url_parser import parse_vrt_url, VrtUrlInfo
+
+from thuis.url_parser import VrtUrlInfo, parse_vrt_url
 
 
 def test_parse_standard_tv():

@@ -5,15 +5,13 @@ Tests for DRM status persistence and skip/retry logic in watchlist.
 
 import os
 import sys
-import tempfile
-from datetime import datetime, timedelta
-from pathlib import Path
-from unittest.mock import patch, MagicMock
+from datetime import datetime
 
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), '..', 'src'))
 
 import pytest
-from thuis.watchlist import WatchlistDB, should_trigger
+
+from thuis.watchlist import WatchlistDB
 
 
 class TestDRMStatusPersistence:

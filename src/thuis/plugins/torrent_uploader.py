@@ -71,7 +71,7 @@ def _build_description(
 
     if image_url:
         lines.append("")
-        lines.append(f"[![Poster](https://image.tmdb.org/t/p/w92{tmdb.get('poster_path') or ''})]({image_url})")
+        lines.append(f"[![Poster](https://image.tmdb.org/t/p/w92{(tmdb or {}).get('poster_path') or ''})]({image_url})")
 
     resolution = metadata.get("height")
     vcodec = metadata.get("vcodec_label") or metadata.get("vcodec_raw") or ""

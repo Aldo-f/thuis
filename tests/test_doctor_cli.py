@@ -6,12 +6,9 @@ Tests cover:
 - Help text for doctor subcommand
 """
 
-import sys
 import subprocess
+import sys
 from pathlib import Path
-
-import pytest
-
 
 # Project root for running main.py
 PROJECT_ROOT = Path(__file__).parent.parent

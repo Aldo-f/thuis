@@ -4,11 +4,10 @@ C3 probe helper — drives the pinned yt-dlp fork's VRT extractor internals
 to perform the real login flow and dump the authenticated aggregator JSON.
 """
 
-import sys
-import os
-import json
 import argparse
-from pathlib import Path
+import json
+import os
+import sys
 
 # Ensure project root and src/thuis are on sys.path
 project_root = os.path.abspath(os.path.join(os.path.dirname(__file__), '..', '..'))
@@ -23,7 +22,7 @@ except Exception:
 
 # Import yt-dlp and the VRT extractor
 import yt_dlp
-from yt_dlp.extractor.vrt import VrtNUIE, VRTBaseIE
+from yt_dlp.extractor.vrt import VrtNUIE
 
 
 def get_credentials():

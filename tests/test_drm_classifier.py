@@ -5,13 +5,11 @@ Tests for DRM classification logic.
 
 import os
 import sys
-from unittest.mock import patch, MagicMock
+from unittest.mock import MagicMock, patch
 
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), '..', 'src'))
 
 import pytest
-from thuis.main import main
-
 
 DRM_MARKER = "This video is DRM protected"
 
@@ -39,7 +37,6 @@ class TestDRMClassifier:
                 mock_build_args.return_value = ['yt-dlp', 'https://example.com/video']
                 
                 # Call the download logic
-                from thuis.main import build_yt_dlp_args
                 import subprocess
                 
                 # We need to test the actual DRM detection logic

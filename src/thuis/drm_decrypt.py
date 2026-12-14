@@ -9,18 +9,14 @@ Core DRM decryption pipeline:
 - Graceful degradation on any failure
 """
 
-import os
-import sys
 import logging
-import tempfile
 import shutil
 import subprocess
-import base64
-import struct
+import sys
+import tempfile
 from pathlib import Path
-from typing import Optional, Dict, List, Tuple
-from urllib.request import urlopen, Request
-from urllib.error import URLError, HTTPError
+from urllib.error import HTTPError, URLError
+from urllib.request import Request, urlopen
 
 # Import pymp4 at module level for test patching
 try:
@@ -73,7 +69,7 @@ class N_m3u8DL_RE_Error(DrmDecryptError):
     pass
 
 
-def find_binary(name: str) -> Optional[str]:
+def find_binary(name: str) -> str | None:
     """Find a binary in PATH or common locations."""
     # Check PATH first
     path = shutil.which(name)
@@ -94,13 +90,13 @@ def find_binary(name: str) -> Optional[str]:
     return None
 
 
-def load_keys_from_file(key_file_path: str) -> Dict[str, str]:
+def load_keys_from_file(key_file_path: str) -> dict[str, str]:
     """Load KID:KEY pairs from a JSON file."""
     import json
     path = Path(key_file_path)
     if not path.exists():
         raise DrmDecryptError(f"Key file not found: {key_file_path}")
-    with open(path, "r", encoding="utf-8") as f:
+    with open(path, encoding="utf-8") as f:
         data = json.load(f)
     result = {}
     for k, v in data.items():
@@ -110,12 +106,12 @@ def load_keys_from_file(key_file_path: str) -> Dict[str, str]:
 
 def load_keys_from_source(
     provider: str,
-    vudrm_token: Optional[str] = None,
-    pssh_bytes: Optional[bytes] = None,
-    cdm_path: Optional[str] = None,
-    key_file: Optional[str] = None,
-    cli_keys: Optional[Dict[str, str]] = None,
-) -> Dict[str, str]:
+    vudrm_token: str | None = None,
+    pssh_bytes: bytes | None = None,
+    cdm_path: str | None = None,
+    key_file: str | None = None,
+    cli_keys: dict[str, str] | None = None,
+) -> dict[str, str]:
     """Resolve keys from selected provider (cdm, file, cli)."""
     if provider == "cli" and cli_keys:
         return cli_keys
@@ -129,7 +125,7 @@ def load_keys_from_source(
     return acquire_license(vudrm_token, pssh_bytes, cdm_path)
 
 
-def get_available_decryption_engine() -> Tuple[str, str]:
+def get_available_decryption_engine() -> tuple[str, str]:
     """
     Find the best available decryption engine.
     
@@ -264,7 +260,7 @@ def acquire_license(
     vudrm_token: str,
     pssh_bytes: bytes,
     cdm_path: str
-) -> Dict[str, str]:
+) -> dict[str, str]:
     """
     Acquire license keys via pywidevine using VUDRM proxy.
     
@@ -290,8 +286,8 @@ def acquire_license(
         LicenseAcquisitionError: On any step failure.
     """
     try:
-        from pywidevine.device import Device
         from pywidevine.cdm import Cdm
+        from pywidevine.device import Device
         from pywidevine.pssh import PSSH
     except ImportError as e:
         raise LicenseAcquisitionError(f"pywidevine not available: {e}")
@@ -400,11 +396,11 @@ def acquire_license(
 
 def build_n_m3u8dl_re_cmd(
     mpd_url: str,
-    keys: Dict[str, str],
+    keys: dict[str, str],
     output_dir: Path,
     output_name: str,
     engine: str
-) -> List[str]:
+) -> list[str]:
     """
     Build N_m3u8DL-RE command line.
     
@@ -437,7 +433,7 @@ def build_n_m3u8dl_re_cmd(
     return cmd
 
 
-def run_n_m3u8dl_re(cmd: List[str], timeout: int = 600) -> Path:
+def run_n_m3u8dl_re(cmd: list[str], timeout: int = 600) -> Path:
     """
     Run N_m3u8DL-RE and return the output file path.
     
@@ -502,11 +498,11 @@ def decrypt_drm_content(
     init_url: str,
     output_dir: Path,
     output_name: str,
-    cdm_path: Optional[str] = None,
-    key_file: Optional[str] = None,
-    cli_keys: Optional[Dict[str, str]] = None,
+    cdm_path: str | None = None,
+    key_file: str | None = None,
+    cli_keys: dict[str, str] | None = None,
     key_provider: str = "cdm",
-) -> Optional[Path]:
+) -> Path | None:
     """
     Main DRM decryption pipeline.
     
@@ -576,7 +572,7 @@ def decrypt_drm_content(
             
             if final_path.exists():
                 # Backup existing
-                backup = final_path.with_suffix(f".mp4.bak")
+                backup = final_path.with_suffix(".mp4.bak")
                 if backup.exists():
                     backup.unlink()
                 final_path.rename(backup)

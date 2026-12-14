@@ -10,7 +10,7 @@ sys.path.insert(0, os.path.join(os.path.dirname(__file__), '..', 'src'))
 
 import pytest
 
-from thuis.watchlist import should_trigger, resolve_output_dir
+from thuis.watchlist import resolve_output_dir, should_trigger
 
 
 class TestWeekendSingularFix:
@@ -44,8 +44,9 @@ class TestDryRunNoPersist:
     """--dry-run in watchlist mode must not record last_run."""
 
     def test_dry_run_flag_parsed(self):
-        from thuis.main import _run_watchlist  # noqa: F401  (importable)
         import argparse
+
+        from thuis.main import _run_watchlist  # noqa: F401  (importable)
         args = argparse.Namespace(
             watchlist=["/nonexistent.txt"], now=True, dry_run=True,
             profile=None,
@@ -64,6 +65,7 @@ class TestWatchlistDirOverride:
 
     def test_dir_override_used_for_download_command(self, tmp_path, monkeypatch):
         import argparse
+
         from thuis.main import _run_watchlist
 
         wl = tmp_path / "podcast.txt"
@@ -143,7 +145,7 @@ class TestOutputDirCreation:
     def test_main_mkdir_parents_on_missing_intermediate(self, tmp_path, monkeypatch):
         """The CLI's output-dir check creates intermediate dirs, not just one level."""
         import importlib
-        main = importlib.import_module("thuis.main")
+        importlib.import_module("thuis.main")
         missing = tmp_path / "Media" / "podcasts" / "_seed"
         # Simulate the exact block used in main()
         if not missing.exists():
@@ -155,7 +157,7 @@ class TestOutputDirCreation:
 # transcoder.py — pure-logic functions without FFmpeg dependency
 # ---------------------------------------------------------------------------
 
-from thuis.transcoder import parse_target_height, find_episode_groups
+from thuis.transcoder import find_episode_groups, parse_target_height
 
 
 class TestParseTargetHeight:
