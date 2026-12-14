@@ -16,6 +16,11 @@ if ! flock -n 9; then
 fi
 
 ensure_cron_entry() {
+    # Canonical schedule lives in /etc/cron.d/01-core-infra (decided 2026-12-14);
+    # do not resurrect the duplicate user-crontab entry.
+    if grep -qs "run-serial.sh thuis-watchlist" /etc/cron.d/01-core-infra 2>/dev/null; then
+        return 0
+    fi
     if ! crontab -l 2>/dev/null | grep -q "$CRON_TAG"; then
         (crontab -l 2>/dev/null || true; echo "") | grep -v "$CRON_TAG" | grep -v "thuis-watchlist" | crontab -
         { crontab -l; echo "$CRON_TAG"; echo "$CRON_LINE"; } | crontab -
