@@ -375,9 +375,9 @@ def acquire_license(
         
         # Convert to dict: KID hex -> KEY hex
         key_dict = {}
-        for key in keys:
-            kid_hex = key.kid.hex()
-            key_hex = key.key.hex()
+        for content_key in keys:
+            kid_hex = content_key.kid.hex()
+            key_hex = content_key.key.hex()
             key_dict[kid_hex] = key_hex
             logger.info("Got key: KID=%s", kid_hex)
         

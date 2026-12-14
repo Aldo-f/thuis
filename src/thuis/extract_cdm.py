@@ -27,8 +27,8 @@ try:
     PYWIDEVINE_AVAILABLE = True
 except ImportError:
     PYWIDEVINE_AVAILABLE = False
-    Device = None
-    DeviceTypes = None
+    Device = None  # type: ignore[assignment,misc]
+    DeviceTypes = None  # type: ignore[assignment,misc]
 
 
 # Default cache directory (matches src/thuis/cdm.py)

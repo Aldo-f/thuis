@@ -41,7 +41,7 @@ class QBittorrentClient:
                 "http": f"socks5://{self.socks5_proxy}",
                 "https": f"socks5://{self.socks5_proxy}",
             }
-        self._auth_cookie = None
+        self._auth_cookie: str | None = None
 
 
     def _get_auth_headers(self) -> dict[str, str]:

@@ -178,6 +178,7 @@ def assemble_wvd(key_path: Path, client_path: Path, output_path: Path) -> Path |
         device = Device(
             type_=DeviceTypes.ANDROID,
             security_level=3,
+            flags=None,
             private_key=key_path.read_bytes(),
             client_id=client_path.read_bytes()
         )
