@@ -9,5 +9,5 @@ description = "VRT MAX downloader using yt-dlp"
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
-python_files = ["test_*.py"]
+python_files = ["test_*.py", "*_test.py"]
 python_functions = ["test_*"]
