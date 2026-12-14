@@ -518,9 +518,115 @@ def batch_transcode_directory(
 
 SUBTITLE_EXTS = (".vtt", ".srt")
 
+# VRT MAX delivers TTML subtitles in an MP4 container (codec=ttml, tag=stpp).
+# These appear as *.nl.mp4 and need extraction + conversion to VTT before muxing.
+TTML_MP4_EXTS = (".mp4",)
+
+
+def _extract_ttml_to_vtt(sub_mp4: Path, dry_run: bool = False) -> Path | None:
+    """Extract TTML stream from an MP4 container and convert to WebVTT.
+
+    Returns the path to the generated .vtt file, or None on failure.
+    The .vtt file is created alongside the input (same stem, .vtt suffix).
+    """
+    if dry_run:
+        return sub_mp4.with_suffix(".vtt")
+    raw_ttml = sub_mp4.with_suffix(".raw.ttml")
+    try:
+        # Extract raw TTML stream as data (no decoding)
+        r = subprocess.run(
+            [
+                "ffmpeg", "-y", "-v", "error",
+                "-i", str(sub_mp4),
+                "-map", "0:s:0", "-c", "copy",
+                "-f", "data", str(raw_ttml),
+            ],
+            capture_output=True, text=True, timeout=60,
+        )
+        if r.returncode != 0 or not raw_ttml.exists():
+            return None
+
+        # Convert concatenated TTML fragments to a single valid TTML document,
+        # then to WebVTT using ttconv.
+        vtt_path = sub_mp4.with_suffix(".vtt")
+        if not _ttml_raw_to_vtt(raw_ttml, vtt_path):
+            return None
+        return vtt_path
+    finally:
+        # Cleanup raw intermediate
+        if raw_ttml.exists():
+            raw_ttml.unlink(missing_ok=True)
+
+
+def _ttml_raw_to_vtt(raw_ttml: Path, vtt_out: Path) -> bool:
+    """Parse raw concatenated TTML fragments and write WebVTT via ttconv."""
+    try:
+        import xml.etree.ElementTree as ET
+        from ttconv.imsc.reader import to_model
+        from ttconv.vtt.writer import from_model
+
+        raw = raw_ttml.read_bytes()
+        # Split into individual <?xml ...> documents
+        docs = [b"<?xml" + d for d in raw.split(b"<?xml") if d]
+        if not docs:
+            return False
+
+        # Find template doc containing <head> (styling/regions)
+        template = next((d for d in docs if b"<head" in d), docs[0])
+        head_start = template.find(b"<head")
+        head_end = template.find(b"</head>")
+        if head_end == -1:
+            head_end = template.find(b"</head />")
+        head = template[head_start:head_end + 7] if head_end != -1 else b""
+
+        # Extract <tt> open tag with namespaces
+        tt_start = template.find(b"<tt ")
+        tt_end = template.find(b">", tt_start) + 1
+        tt_open = template[tt_start:tt_end] if tt_end > tt_start else b'<tt xmlns="http://www.w3.org/ns/ttml">'
+
+        # Collect all <p> elements from all docs
+        paras = []
+        import re
+        for d in docs:
+            if b"<body>" in d:
+                body = d[d.find(b"<body>") + 6 : d.find(b"</body>")]
+                for m in re.finditer(rb"<p [^>]*>.*?</p>", body, re.DOTALL):
+                    paras.append(m.group(0))
+
+        if not paras:
+            return False
+
+        # Build single well-formed TTML
+        merged = (
+            b'<?xml version="1.0" encoding="utf-8"?>\n'
+            + tt_open
+            + b"\n"
+            + head
+            + b"\n<body>\n<div>\n"
+            + b"\n".join(paras)
+            + b"\n</div>\n</body>\n</tt>"
+        )
+
+        # Convert via ttconv
+        tree = ET.fromstring(merged)
+        # ttconv's to_model expects an ElementTree (calls .getroot() internally)
+        root_elem = ET.ElementTree(tree)
+        doc = to_model(root_elem)
+        ctx = from_model(doc)
+        vtt_out.write_text(str(ctx), encoding="utf-8")
+        return True
+    except Exception:
+        logger.exception("TTML→VTT conversion failed for %s", raw_ttml)
+        return False
+
 
 def find_subtitle_files(video: Path) -> list[Path]:
-    """Sibling subtitle files belonging to ``video`` (stem-scoped, sorted)."""
+    """Sibling subtitle files belonging to ``video`` (stem-scoped, sorted).
+
+    Recognises:
+      - Standard text subtitles: .vtt, .srt
+      - VRT MAX TTML-in-MP4: *.nl.mp4 (and other language suffixes)
+    """
     video = Path(video).resolve()
     stem = video.name[: -len(video.suffix)]
     out = []
@@ -529,12 +635,38 @@ def find_subtitle_files(video: Path) -> list[Path]:
     except OSError:
         return out
     for f in entries:
-        if f.suffix.lower() not in SUBTITLE_EXTS:
-            continue
+        suffix = f.suffix.lower()
         base = f.name[: -len(f.suffix)]
-        if base == stem or base.startswith(stem + "."):
+        is_match = base == stem or base.startswith(stem + ".")
+        if is_match and suffix in SUBTITLE_EXTS:
             out.append(f)
+        elif is_match and suffix in TTML_MP4_EXTS:
+            # Check if this MP4 is subtitle-only (no video, no audio, has subtitle stream)
+            if _is_subtitle_only_mp4(f):
+                out.append(f)
     return out
+
+
+def _is_subtitle_only_mp4(path: Path) -> bool:
+    """True if the MP4 contains only subtitle stream(s), no video/audio."""
+    try:
+        r = subprocess.run(
+            [
+                "ffprobe", "-v", "quiet", "-print_format", "json",
+                "-show_streams", str(path),
+            ],
+            capture_output=True, text=True, timeout=10,
+        )
+        if r.returncode != 0:
+            return False
+        data = json.loads(r.stdout)
+        streams = data.get("streams", [])
+        has_video = any(s.get("codec_type") == "video" for s in streams)
+        has_audio = any(s.get("codec_type") == "audio" for s in streams)
+        has_subtitle = any(s.get("codec_type") == "subtitle" for s in streams)
+        return has_subtitle and not has_video and not has_audio
+    except (FileNotFoundError, subprocess.TimeoutExpired, OSError, json.JSONDecodeError):
+        return False
 
 
 def video_has_subtitle_stream(video: Path) -> bool:
@@ -549,10 +681,33 @@ def video_has_subtitle_stream(video: Path) -> bool:
         return False
 
 
+def _probe_streams(video: Path) -> list[int]:
+    """Input stream indices (video/audio only) in mux order, for explicit mapping.
+
+    Subtitle streams already present in the input are skipped — callers check
+    ``video_has_subtitle_stream`` before reaching the mux.
+    """
+    try:
+        r = subprocess.run(
+            ["ffprobe", "-v", "quiet", "-print_format", "json",
+             "-show_streams", str(video)],
+            capture_output=True, text=True, timeout=15)
+        if r.returncode != 0:
+            return []
+        return [
+            int(s["index"])
+            for s in json.loads(r.stdout).get("streams", [])
+            if s.get("codec_type") in ("video", "audio")
+        ]
+    except (FileNotFoundError, subprocess.TimeoutExpired, OSError, json.JSONDecodeError, ValueError):
+        return []
+
+
 def _subtitle_lang_tag(sub: Path) -> str:
     """3-letter language tag from yt-dlp naming; 'nld' for nl, 'und' fallback."""
     name = sub.name
-    for ext in SUBTITLE_EXTS:
+    # Strip known extensions
+    for ext in SUBTITLE_EXTS + TTML_MP4_EXTS:
         if name.lower().endswith(ext.lower()):
             name = name[: -len(ext)]
             break
@@ -569,6 +724,10 @@ def embed_subtitles(video: Path, dry_run: bool = False) -> tuple[bool, str]:
     Video/audio are copied, never re-encoded. Atomic: writes
     ``<name>.submux.mp4`` then replaces. Returns (ok, message);
     no subtitle files is a success no-op.
+
+    Handles:
+      - Standard text subtitles: .vtt, .srt
+      - VRT MAX TTML-in-MP4: *.nl.mp4 (extracted to VTT first)
     """
     video = Path(video).resolve()
     subs = find_subtitle_files(video)
@@ -585,14 +744,45 @@ def embed_subtitles(video: Path, dry_run: bool = False) -> tuple[bool, str]:
         logger.info("[DRY-RUN] would embed %d subtitle(s) into %s", len(subs), video.name)
         return True, "dry-run"
 
-    tmp_out = video.with_name(video.name + ".submux.mp4")
-    cmd = ["ffmpeg", "-y", "-v", "error", "-i", str(video)]
+    # Convert TTML-MP4 sidecars to VTT first
+    vtt_inputs: list[Path] = []
+    seen: set[Path] = set()
     for s in subs:
+        if s.suffix.lower() in TTML_MP4_EXTS:
+            vtt = _extract_ttml_to_vtt(s, dry_run)
+            if vtt and vtt.exists():
+                key = vtt.resolve()
+                if key not in seen:
+                    seen.add(key)
+                    vtt_inputs.append(vtt)
+            else:
+                logger.warning("Failed to extract TTML from %s", s)
+        else:
+            key = s.resolve()
+            if key not in seen:
+                seen.add(key)
+                vtt_inputs.append(s)
+
+    if not vtt_inputs:
+        return True, "no valid subtitle inputs after conversion"
+
+    tmp_out = video.with_name(video.name + ".submux.mp4")
+    # Probe the input video to get explicit stream specs so we can map each
+    # output stream individually and attach per-stream metadata.  Using
+    # ``-map 0`` instead copies existing ``mov_text`` tags (``und``) and the
+    # ``-metadata s:s:N`` flag is silently ignored for copied streams.
+    input_streams = _probe_streams(video)
+    cmd = ["ffmpeg", "-y", "-v", "error", "-i", str(video)]
+    for s in vtt_inputs:
         cmd += ["-i", str(s)]
-    cmd += ["-map", "0"] + [f"{i + 1}:0" for i in range(len(subs))]
+    for idx in input_streams:
+        cmd += ["-map", f"0:{idx}"]
+    for i in range(len(vtt_inputs)):
+        cmd += ["-map", f"{i + 1}:0"]
     cmd += ["-c", "copy", "-c:s", "mov_text"]
-    for i, s in enumerate(subs):
-        cmd += ["-metadata", f"s:t:{i}:language={_subtitle_lang_tag(s)}"]
+    for i, s in enumerate(vtt_inputs):
+        cmd += ["-metadata:s:%d" % (len(input_streams) + i),
+                "language=%s" % _subtitle_lang_tag(s)]
     cmd.append(str(tmp_out))
     try:
         r = subprocess.run(cmd, capture_output=True, text=True, timeout=1800)
@@ -604,7 +794,11 @@ def embed_subtitles(video: Path, dry_run: bool = False) -> tuple[bool, str]:
         last = (r.stderr or "").strip().splitlines()
         return False, last[-1] if last else "ffmpeg failed"
     tmp_out.replace(video)
+    # Clean up all subtitle sidecars (original TTML-MP4 and generated VTT)
     for s in subs:
         s.unlink(missing_ok=True)
-    logger.info("Embedded %d subtitle track(s) into %s", len(subs), video.name)
+    for v in vtt_inputs:
+        if v not in subs:  # generated VTT is different file
+            v.unlink(missing_ok=True)
+    logger.info("Embedded %d subtitle track(s) into %s", len(vtt_inputs), video.name)
     return True, ""
