@@ -48,10 +48,12 @@ class QBittorrentClient:
     def _get_auth_headers(self) -> dict[str, str]:
         """Get authentication headers for API requests.
         
-        Only set X-Api-Key if cookie auth is NOT used.
+        Set cookie auth if available, otherwise X-Api-Key if configured.
         """
         headers = {}
-        if self.api_key and not self._auth_cookie:
+        if self._auth_cookie:
+            headers["Cookie"] = f"QBT_SID_8080={self._auth_cookie}"
+        elif self.api_key:
             headers["X-Api-Key"] = self.api_key
         return headers
 
@@ -69,14 +71,29 @@ class QBittorrentClient:
         for prefix in host_mounts:
             if save_path.startswith(prefix):
                 return download_prefix + save_path[len(prefix):]
+        # If path starts with download_prefix, pass through unchanged
+        if save_path.startswith(download_prefix):
+            return save_path
         return save_path
+
+    def _normalize_save_path_for_add(self, save_path: str, host_mounts: list[str] | None = None, download_prefix: str = "/downloads") -> str:
+        """Normalize save_path for qBittorrent add API.
+
+        The save_path passed from main.py is already the parent directory
+        (computed as Path(output_dir).parent). qBittorrent stores the torrent
+        content inside this directory.  We must NOT strip the final component,
+        otherwise the category subdirectory (/tv, /movies) is removed and the
+        torrent content lands in the wrong place, breaking seeding.
+        """
+        normalized = self._normalize_save_path(save_path, host_mounts, download_prefix)
+        # Strip trailing slash if present (qBittorrent doesn't expect it)
+        return normalized.rstrip("/") if normalized != "/" else normalized
 
     def _has_valid_session(self) -> bool:
         """Return True if the session cookie is usable for API calls."""
-        if self.api_key:
-            # API key takes precedence; server may reject it.
-            return False
         if self._auth_cookie:
+            return True
+        if self.api_key:
             return True
         return False
 
@@ -185,7 +202,7 @@ class QBittorrentClient:
         with open(torrent_file, "rb") as f:
             files = {"torrents": (torrent_file.name, f, "application/x-bittorrent")}
             data = {
-                "savepath": self._normalize_save_path(save_path),
+                "savepath": self._normalize_save_path_for_add(save_path),
                 "category": category,
                 "tags": tags,
                 "skip_checking": str(skip_checking).lower(),

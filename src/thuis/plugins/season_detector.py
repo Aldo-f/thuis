@@ -72,12 +72,22 @@ class SeasonDetector:
         """
         expected = self._tmdb_episode_count()
         if expected is None or expected <= 0:
-            logger.warning(
-                "Could not determine episode count for %s S%02d from TMDB",
+            # Fallback: infer from local episode files (e.g. VRT seasons with missing TMDB data)
+            local = self._local_episode_numbers()
+            expected = max(local) if local else 0
+            logger.info(
+                "TMDB unavailable — falling back to local max episode %d for %s S%02d",
+                expected,
                 self._show_name,
                 self._season,
             )
-            return False, [], 0
+            if expected <= 0:
+                logger.warning(
+                    "Could not determine episode count for %s S%02d from TMDB",
+                    self._show_name,
+                    self._season,
+                )
+                return False, [], 0
 
         local = self._local_episode_numbers()
         missing = sorted(set(range(1, expected + 1)) - local)

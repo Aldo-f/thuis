@@ -212,6 +212,7 @@ class TorrentUploader:
         path: Path,
         trackers: list[str],
         piece_size: int,
+        internal_dir_name: str | None = None,
     ) -> Path:
         """Core torrent creation logic."""
         fs = lt.file_storage()
@@ -251,6 +252,65 @@ class TorrentUploader:
         torrent_data = lt.bencode(tor.generate())
 
         out_path = path.parent / f"{output_name}.torrent"
+        out_path.write_bytes(torrent_data)
+        logger.info(
+            "Created .torrent: %s (%d bytes, %d file(s))",
+            out_path,
+            len(torrent_data),
+            fs.num_files(),
+        )
+        return out_path
+
+    def create_torrent_for_files(
+        self,
+        *,
+        files: list[Path],
+        output_dir: Path,
+        torrent_name: str,
+        piece_size: int = 262144,
+        internal_dir_name: str | None = None,
+    ) -> Path:
+        """Create a .torrent file from a list of individual files.
+
+        This is useful for season packs: collect multiple episode files and
+        bundle them into a single .torrent with a custom output name and
+        internal directory name.
+
+        Args:
+            files: List of file paths to bundle into the torrent.
+            output_dir: Directory where the .torrent file will be written.
+            torrent_name: Output filename without .torrent extension.
+            piece_size: Piece size in bytes (default 262144).
+            internal_dir_name: Folder name inside the torrent
+                (defaults to ``torrent_name`` if None).
+
+        Returns:
+            Path to the generated .torrent file.
+        """
+        out_path = output_dir / f"{torrent_name}.torrent"
+        fs = lt.file_storage()
+
+        hash_root = str(Path("/").resolve())
+        for f in files:
+            lt.add_files(fs, str(f), hash_root)
+
+        if fs.num_files() == 0:
+            raise RuntimeError(f"No files found for torrent: {files}")
+
+        tor = lt.create_torrent(fs, piece_size=piece_size)
+        tor.set_comment(self._comment)
+        tor.set_creator(self._source)
+        for url in self._trackers:
+            tor.add_tracker(url)
+
+        logger.debug(
+            "Hashing %d file(s) with piece_size=%d",
+            fs.num_files(),
+            piece_size,
+        )
+        lt.set_piece_hashes(tor, hash_root)
+
+        torrent_data = lt.bencode(tor.generate())
         out_path.write_bytes(torrent_data)
         logger.info(
             "Created .torrent: %s (%d bytes, %d file(s))",
@@ -398,10 +458,15 @@ def postprocess(ctx: PostprocessContext) -> bool:  # type: ignore[name-defined] 
                     )
                     # Collect all episode files
                     episode_files = detector.collect_files()
-                    # Create season torrent from all files
-                    season_out = uploader.create_torrent(
-                        Path(ctx.filepath).parent,
-                        trackers=trackers,
+                    # Create season torrent from all files — include season number
+                    # so the internal dir name and file name reflect the specific season
+                    pack_name = f"{series.replace(' ', '_')}.Season.{int(season):02d}.Pack"
+                    season_out = uploader.create_torrent_for_files(
+                        files=episode_files,
+                        output_dir=Path(ctx.filepath).parent,
+                        torrent_name=pack_name,
+                        piece_size=piece_size,
+                        internal_dir_name=f"{series} S{int(season):02d}",
                     )
                     logger.info("Created season .torrent: %s", season_out)
 
