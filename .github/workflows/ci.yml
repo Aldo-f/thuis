@@ -15,31 +15,31 @@ jobs:
         python-version: ["3.11", "3.12", "3.13"]
 
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
         with:
           fetch-depth: 0
 
       - name: Set up Python ${{ matrix.python-version }}
-        uses: actions/setup-python@v5
+        uses: actions/setup-python@v6
         with:
           python-version: ${{ matrix.python-version }}
 
       - name: Install uv
-        run: |
-          curl -LsSf https://astral.sh/uv/install.sh | sh
-          echo "$HOME/.local/bin" >> $GITHUB_PATH
+        uses: astral-sh/setup-uv@v6
+        with:
+          enable-cache: true
 
       - name: Install dependencies
         run: |
-          uv venv
-          uv pip install -r requirements.txt 2>/dev/null || true
+          uv venv --python ${{ matrix.python-version }}
+          uv pip install -r requirements.txt
           uv pip install pytest pytest-cov ruff mypy
 
       - name: Lint with ruff
-        run: ruff check src/ tests/ || true
+        run: uv run --no-sync ruff check src/ tests/
 
       - name: Type check with mypy
-        run: mypy src/thuis/ --ignore-missing-imports || true
+        run: uv run --no-sync mypy src/thuis/ --ignore-missing-imports
 
       - name: Run tests
-        run: pytest tests/ --tb=short -q
+        run: uv run --no-sync pytest tests/ --tb=short -q
