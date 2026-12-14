@@ -107,23 +107,23 @@ class TestBuildTvFilename:
         assert result == "Thuis.S01E00.1080p.WEB-DL.AAC.x264.mp4"
 
     def test_no_codecs(self):
-        """None codec tags fall back to defaults (AAC/x264, 1080p)."""
+        """None codec tags are skipped entirely."""
         result = build_tv_filename("Thuis", 1, 1)
-        assert result == "Thuis.S01E01.1080p.WEB-DL.AAC.x264.mp4"
+        assert result == "Thuis.S01E01.WEB-DL.mp4"
 
     def test_some_codecs(self):
-        """Unspecified codecs fall back to AAC/x264 defaults."""
+        """Partial codec tags produce correct partial output."""
         result = build_tv_filename(
             "Thuis", 2, 3, resolution="1080", audio_codec="mp4a"
         )
-        assert result == "Thuis.S02E03.1080p.WEB-DL.AAC.x264.mp4"
+        assert result == "Thuis.S02E03.1080p.WEB-DL.AAC.mp4"
 
     def test_long_show_name_gets_normalized(self):
         """Show name goes through normalize_show_name."""
         result = build_tv_filename(
             "Law & Order: Special Victims Unit", 1, 1, "720"
         )
-        assert result == "Law.And.Order.Special.Victims.Unit.S01E01.720p.WEB-DL.AAC.x264.mp4"
+        assert result == "Law.And.Order.Special.Victims.Unit.S01E01.720p.WEB-DL.mp4"
 
 
 # ---------------------------------------------------------------------------
@@ -139,17 +139,17 @@ class TestBuildMovieFilename:
     def test_movie_without_year(self):
         """Movie filename omits year tag when year is None."""
         result = build_movie_filename("The Matrix", None, "1080")
-        assert result == "The.Matrix.1080p.WEB-DL.AAC.x264.mp4"
+        assert result == "The.Matrix.1080p.WEB-DL.mp4"
 
     def test_movie_with_year_zero(self):
         """Movie filename omits year tag when year is 0."""
         result = build_movie_filename("Unknown", 0, "1080")
-        assert result == "Unknown.1080p.WEB-DL.AAC.x264.mp4"
+        assert result == "Unknown.1080p.WEB-DL.mp4"
 
     def test_movie_no_tags(self):
         """Movie filename with no optional tags at all."""
         result = build_movie_filename("Alien")
-        assert result == "Alien.1080p.WEB-DL.AAC.x264.mp4"
+        assert result == "Alien.WEB-DL.mp4"
 
 
 # ---------------------------------------------------------------------------
@@ -165,7 +165,7 @@ class TestBuildSpecialFilename:
     def test_special_no_tags(self):
         """Special filename without any optional tags."""
         result = build_special_filename("Thuis")
-        assert result == "Thuis.Special.1080p.WEB-DL.AAC.x264.mp4"
+        assert result == "Thuis.Special.WEB-DL.mp4"
 
 
 if __name__ == "__main__":
