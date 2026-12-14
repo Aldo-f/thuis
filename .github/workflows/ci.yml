@@ -33,7 +33,7 @@ jobs:
         run: |
           uv venv --python ${{ matrix.python-version }}
           uv pip install -r requirements.txt
-          uv pip install pytest pytest-cov "ruff==0.16.8" "mypy==2.4.1"
+          uv pip install pytest pytest-cov libtorrent "ruff==0.16.8" "mypy==2.4.1"
 
       - name: Lint with ruff
         run: uv run --no-sync ruff check src/ tests/

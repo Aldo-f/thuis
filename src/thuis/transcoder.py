@@ -738,11 +738,11 @@ def embed_subtitles(video: Path, dry_run: bool = False) -> tuple[bool, str]:
             for s in subs:
                 s.unlink(missing_ok=True)
         return True, "subtitles already embedded"
-    if not check_ffmpeg():
-        return False, "ffmpeg not available"
     if dry_run:
         logger.info("[DRY-RUN] would embed %d subtitle(s) into %s", len(subs), video.name)
         return True, "dry-run"
+    if not check_ffmpeg():
+        return False, "ffmpeg not available"
 
     # Convert TTML-MP4 sidecars to VTT first
     vtt_inputs: list[Path] = []
