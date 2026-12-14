@@ -410,6 +410,19 @@ def get_decrypt_policy() -> str:
     return "no"
 
 
+def _persist_drm_status(db, url: str) -> None:
+    """Persist DRM status on the caller's DB handle.
+
+    Never rebind or close ``db``: callers share one long-lived handle for a
+    whole run, and closing it poisons every later db.* call in that run
+    ("Cannot operate on a closed database" cascade).
+    """
+    try:
+        db.set_last_run(url, status="drm")
+    except Exception as e:  # keep the download loop alive on DB errors
+        logger.warning("Failed to persist DRM status: %s", e)
+
+
 def _is_drm_content(metadata: dict) -> bool:
     """Check if content is DRM-protected based on yt-dlp metadata.
 
@@ -1334,10 +1347,8 @@ def torrent_upload_subcommand(args) -> int:
 
     # Auto-embed subtitles for existing MP4 files before running plugins
     # Create a minimal args-like object for the auto-embed function
-    class _AutoEmbedArgs:
-        dry_run = dry_run
-        no_subtitles = getattr(args, "no_subtitles", False)
-    _auto_embed_subtitles_in_directory(output_dir, _AutoEmbedArgs())
+    _auto_embed_args = type("_AutoEmbedArgs", (), {"dry_run": dry_run, "no_subtitles": getattr(args, "no_subtitles", False)})()
+    _auto_embed_subtitles_in_directory(output_dir, _auto_embed_args)
 
     files = sorted(
         p for p in directory.rglob("*")
@@ -1582,6 +1593,7 @@ def main():
     g_dl.add_argument("--key-file", type=Path, default=None, help="JSON file with KID:KEY pairs for DRM decryption (alternative to CDM)")
     g_dl.add_argument("--key", action="append", default=[], metavar="KID:KEY", help="Direct KID:KEY pair for DRM decryption (repeatable, overrides CDM)")
     g_dl.add_argument("--auto-upload", action="store_true", help="Run postprocess plugins on each successfully downloaded file")
+    g_dl.add_argument("--category", type=str, default=None, help="qBittorrent category for torrents (e.g., Media/Tv). Overrides config and watchlist [cat] directive.")
     g_dl.add_argument("--force-season-pack", action="store_true", help="Force creation of a full-season .torrent even if some episodes are missing (use with caution)")
     g_dl.add_argument("--only-season-pack", action="store_true", help="Skip individual episode torrents; only create the full-season .torrent (requires season completion)")
     g_dl.add_argument("--key-provider", type=str, choices=["cdm", "file", "cli"], default="cdm", help="Key source: cdm (pywidevine), file (--key-file), cli (--key)")
@@ -1935,25 +1947,13 @@ def main():
                         else:
                             logger.warning("DRM decryption failed for %s, marking as drm", url)
                             results.append("drm")
-                            # Persist DRM status
-                            try:
-                                from thuis.watchlist import WatchlistDB
-                                db = WatchlistDB()
-                                db.set_last_run(url, status="drm")
-                                db.close()
-                            except Exception as e:
-                                logger.warning("Failed to persist DRM status: %s", e)
+                            # Persist DRM status on the shared handle (do NOT rebind/close db)
+                            _persist_drm_status(db, url)
                             continue
                     else:
                         logger.warning("DRM detected but missing _vrt_drm_* metadata for %s", url)
                         results.append("drm")
-                        try:
-                            from thuis.watchlist import WatchlistDB
-                            db = WatchlistDB()
-                            db.set_last_run(url, status="drm")
-                            db.close()
-                        except Exception as e:
-                            logger.warning("Failed to persist DRM status: %s", e)
+                        _persist_drm_status(db, url)
                         continue
                 
                 # Step 4: Build scene filename based on content type
@@ -2345,14 +2345,8 @@ def main():
                 if drm_marker in stderr_text:
                     logger.info("DRM detected for %s", url)
                     results.append("drm")
-                    # Persist DRM status in WatchlistDB
-                    try:
-                        from thuis.watchlist import WatchlistDB
-                        db = WatchlistDB()
-                        db.set_last_run(url, status="drm")
-                        db.close()
-                    except Exception as e:
-                        logger.warning("Failed to persist DRM status: %s", e)
+                    # Persist DRM status on the shared handle (do NOT rebind/close db)
+                    _persist_drm_status(db, url)
                     continue  # Skip post-download processing for DRM
 
                 results.append(returncode)
@@ -2470,7 +2464,7 @@ def main():
                                 output_dir=args.output_dir,
                                 torrent_name=pack_name,
                                 piece_size=2 * 1024 * 1024,  # 2MB piece size
-                                internal_dir_name=real_folder,
+                                internal_dir_name=f"{real_folder} S{season_num:02d}",
                             )
                             logger.info("Created season-pack .torrent: %s", season_torrent)
                             # Upload to qBittorrent
