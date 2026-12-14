@@ -30,6 +30,8 @@ ensure_cron_entry() {
 
 ensure_cron_entry
 cd "$REPO_DIR"
+# Retention: prune dated daily logs older than 30 days (best-effort).
+find "$REPO_DIR/logs" -maxdepth 1 -name '[0-9][0-9][0-9][0-9]-*.log' -mtime +30 -delete 2>/dev/null || true
 ./thuis.sh \
   --auto-upload \
   --watchlist watchlists/Fc_De_Kampioenen.txt \
