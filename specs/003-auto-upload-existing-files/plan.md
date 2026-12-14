@@ -14,21 +14,21 @@ When `--auto-upload` is set and a URL is skipped due to DB dedup, still locate t
 recorded file on disk and run postprocess plugins on it.
 
 ## Tasks
-- [ ] **Task 1** — Log skip reason visibly: replace `logger.info("Skipped ...")`
+- [x] **Task 1** — Log skip reason visibly: replace `logger.info("Skipped ...")`
   with a `print(f"Skipped ... already downloaded as {recorded_filename}")` so
   users see *why* no download occurred. Files: `main.py:1903-1904`.
-- [ ] **Task 2** — Add auto-upload branch on skip: in the DB-skip block
+- [x] **Task 2** — Add auto-upload branch on skip: in the DB-skip block
   (`main.py:1884-1904`), if `args.auto_upload` is set, look up the recorded
   filename via `db.get_filename_for_url` (new helper — see below), reconstruct
   the file path in `args.output_dir`, verify it exists, then run PluginManager
   plugins (`main.py:2064-2087` refactor). Files: `main.py`, `watchlist.py`.
-- [ ] **Task 3** — Add `WatchlistDB.get_filename_for_url(url, output_dir)`
+- [x] **Task 3** — Add `WatchlistDB.get_filename_for_url`
   helper returning the recorded filename or None. File: `watchlist.py`.
-- [ ] **Task 4** — Add/extend unit tests to cover the skip + auto-upload
+- [x] **Task 4** — Add/extend unit tests to cover the skip + auto-upload
   path with an existing DB row + existing file. File:
   `tests/test_auto_upload_existing.py` (or extend existing test suite).
 
-- [ ] **Task 5** — Verify with real invocation on the `fc-de-kampioenen` URL
+- [x] **Task 5** — Verify with real invocation on the `fc-de-kampioenen` URL
   (dry-run with file present in DB). Confirm plugins are invoked for the
   existing file.
 
