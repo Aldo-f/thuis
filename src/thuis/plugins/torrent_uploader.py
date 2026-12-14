@@ -15,7 +15,7 @@ logger = logging.getLogger(__name__)
 try:
     import libtorrent as lt
 except ImportError:  # pragma: no cover
-    lt = None
+    lt = None  # type: ignore[assignment]
 
 
 def _build_description(
@@ -292,7 +292,7 @@ class TorrentUploader:
 
         hash_root = str(Path("/").resolve())
         for f in files:
-            lt.add_files(fs, str(f), hash_root)
+            lt.add_files(fs, str(f))
 
         if fs.num_files() == 0:
             raise RuntimeError(f"No files found for torrent: {files}")
