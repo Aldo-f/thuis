@@ -177,6 +177,22 @@ def resolve_output_dir(output_dir: str) -> str:
     return str(Path.cwd() / output_dir)
 
 
+def ensure_output_dir(output_dir: str) -> str:
+    """Create output_dir (and parents) if missing; return it unchanged.
+
+    Watchlist output dirs are data, not code: a missing dir (e.g. a show
+    added to a watchlist before its folder exists) must not silently
+    swallow downloads. Logs a warning when it creates the directory.
+    """
+    import logging
+    p = Path(output_dir)
+    if not p.is_dir():
+        logging.getLogger(__name__).warning(
+            "Output dir missing, creating: %s", output_dir)
+        p.mkdir(parents=True, exist_ok=True)
+    return output_dir
+
+
 # ┌─── Schedule Parser & Checker ─────────────────────────────────────────────┐
 
 def should_trigger(schedule: Optional[str],

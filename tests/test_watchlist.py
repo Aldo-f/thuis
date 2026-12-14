@@ -433,3 +433,15 @@ class TestWatchlistDirOverride:
 """)
         result = parse_watchlist_file(str(wl_file))
         assert result.entries[0].output_dir == "/override"
+
+
+def test_ensure_output_dir_creates_missing_dir(tmp_path):
+    from thuis.watchlist import ensure_output_dir
+
+    target = tmp_path / "Postbus_X"
+    assert not target.exists()
+    result = ensure_output_dir(str(target))
+    assert target.is_dir()
+    assert result == str(target)
+    # idempotent: second call is a no-op success
+    assert ensure_output_dir(str(target)) == str(target)

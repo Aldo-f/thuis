@@ -1420,6 +1420,7 @@ def _run_watchlist(args) -> None:
     from thuis.watchlist import (
         parse_watchlist_file,
         resolve_output_dir,
+        ensure_output_dir,
         WatchlistDB,
         should_trigger,
         trigger_skip_reason,
@@ -1436,6 +1437,7 @@ def _run_watchlist(args) -> None:
         wl = parse_watchlist_file(wl_path)
         file_out_dir = resolve_output_dir(wl.output_dir)
         print(f"Watchlist {wl_path} → output: {file_out_dir}")
+        ensure_output_dir(file_out_dir)
         for entry in wl.entries:
             # Determine schedule label for logging
             schedule = entry.schedule or "manual"
@@ -1801,6 +1803,7 @@ def main():
 
     # Process each URL individually with scene naming pipeline
     results = []
+    watchlist.ensure_output_dir(str(args.output_dir))
     db = watchlist.WatchlistDB()
     season_num = 0  # Initialize before try block to prevent UnboundLocalError
     try:
