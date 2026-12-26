@@ -104,7 +104,7 @@ def test_create_torrent_for_files_rejects_mixed_parents(tmp_path, monkeypatch):
 def test_create_torrent_for_files_propagates_stat_error(tmp_path, monkeypatch):
     tu, _ = _install_fake_libtorrent(monkeypatch)
     _, files = _make_files(tmp_path)
-    missing = season / "Show.S01E03.mkv"  # not created
+    missing = files[0].parent / "Show.S01E03.mkv"  # not created
 
     uploader = tu.TorrentUploader()
     with pytest.raises(OSError):

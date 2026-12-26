@@ -28,8 +28,8 @@ except ImportError:
 def normalize_show_name(name: str) -> str:
     """Normalise a show / movie name for use in a scene-style filename.
 
-    - Replaces ``&`` with ``And``
-    - Replaces runs of whitespace with ``.``
+    - Replaces `&` with `And`
+    - Replaces runs of whitespace with `.`
     - Strips all other special characters, keeping only ASCII letters,
       digits and dots.
     - Collapses multiple consecutive dots into one.
@@ -84,11 +84,12 @@ def _format_episode(episode: int) -> str:
     if episode == 0:
         return "E00"
     return f"E{episode:02d}"
+
 def _codec_tags(
     audio_codec: str | None,
     video_codec: str | None,
 ) -> str:
-    """Build the dotted codec suffix after ``WEB-DL`` (e.g. ``.AAC.x264``).
+    """Build the dotted codec suffix after ``WEB-DL`` (e.g. `` .AAC.x264``).
 
     Returns empty string when both inputs are None/empty.
     """
@@ -127,11 +128,8 @@ def build_tv_filename(
         Scene-style filename string.
     """
     show = normalize_show_name(show_name)
-    res = f".{resolution}p" if resolution else ".1080p"
-    # Default codecs when VRT metadata is missing (keeps scene naming stable)
-    _audio = audio_codec if audio_codec else "mp4a"
-    _video = video_codec if video_codec else "avc1"
-    codecs = _codec_tags(_audio, _video)
+    res = f".{resolution}p" if resolution else ""
+    codecs = _codec_tags(audio_codec, video_codec)
     return f"{show}.S{season:02d}{_format_episode(episode)}{res}.WEB-DL{codecs}.mp4"
 
 
@@ -161,10 +159,8 @@ def build_movie_filename(
         Scene-style filename string.
     """
     show = normalize_show_name(title)
-    res = f".{resolution}p" if resolution else ".1080p"
-    _audio = audio_codec if audio_codec else "mp4a"
-    _video = video_codec if video_codec else "avc1"
-    codecs = _codec_tags(_audio, _video)
+    res = f".{resolution}p" if resolution else ""
+    codecs = _codec_tags(audio_codec, video_codec)
     year_str = f".{year}" if year else ""
     return f"{show}{year_str}{res}.WEB-DL{codecs}.mp4"
 
@@ -191,10 +187,8 @@ def build_special_filename(
         Scene-style filename string.
     """
     show = normalize_show_name(show_name)
-    res = f".{resolution}p" if resolution else ".1080p"
-    _audio = audio_codec if audio_codec else "mp4a"
-    _video = video_codec if video_codec else "avc1"
-    codecs = _codec_tags(_audio, _video)
+    res = f".{resolution}p" if resolution else ""
+    codecs = _codec_tags(audio_codec, video_codec)
     return f"{show}.Special{res}.WEB-DL{codecs}.mp4"
 
 
