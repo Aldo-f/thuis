@@ -89,15 +89,17 @@ def _codec_tags(
     audio_codec: str | None,
     video_codec: str | None,
 ) -> str:
-    """Build the dotted codec suffix after ``WEB-DL`` (e.g. `` .AAC.x264``).
+    """Build the dotted codec suffix after ``WEB-DL`` (e.g. ``.AAC.x264``).
 
     Returns empty string when both inputs are None/empty.
     """
     parts: list[str] = []
-    if audio_codec:
-        parts.append(lookup_codec(audio_codec))
-    if video_codec:
-        parts.append(lookup_codec(video_codec))
+    for codec in (audio_codec, video_codec):
+        # yt-dlp reports an unknown codec as the sentinel "NA"; that must
+        # stay out of the filename instead of emitting ".WEB-DL.NA.NA.mp4".
+        if codec is None or not codec.strip() or codec.strip().upper() == "NA":
+            continue
+        parts.append(lookup_codec(codec))
     return "." + ".".join(parts) if parts else ""
 
 

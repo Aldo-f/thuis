@@ -99,6 +99,16 @@ class TestBuildTvFilename:
         )
         assert result == "Thuis.S01E12.720p.WEB-DL.AAC.x264.mp4"
 
+    def test_na_codec_sentinels_omitted(self):
+        """yt-dlp 'NA' codec sentinels are omitted, not emitted (cubic P2)."""
+        result = build_tv_filename("Thuis", 1, 6108, "1080", "NA", "NA")
+        assert result == "Thuis.S01E6108.1080p.WEB-DL.mp4"
+
+    def test_mixed_na_and_real_codec(self):
+        """One NA sentinel next to a real codec keeps only the real codec."""
+        result = build_tv_filename("Thuis", 1, 6108, "1080", "mp4a", "NA")
+        assert result == "Thuis.S01E6108.1080p.WEB-DL.AAC.mp4"
+
     def test_episode_zero(self):
         """Episode 0 becomes E00."""
         result = build_tv_filename(
