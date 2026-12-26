@@ -305,11 +305,19 @@ class TorrentUploader:
         # add_files(fs, path) form (the 3-arg parent form raises
         # "'str' object is not callable"). Files therefore land flat
         # (basename only) in the torrent; hashing root is their parent dir.
-        hash_root = str(files[0].parent) if files else "/"
-        for f in files:
-            if f.suffix.lower() == ".torrent":
-                continue
-            lt.add_files(fs, str(f))
+        if not files:
+            hash_root = "/"
+        else:
+            season_folder = files[0].parent
+            hash_root = str(season_folder.parent)
+            for f in files:
+                if f.suffix.lower() == ".torrent":
+                    continue
+                try:
+                    size = f.stat().st_size
+                except OSError:
+                    continue
+                fs.add_file(f"{season_folder.name}/{f.name}", size)
 
         if fs.num_files() == 0:
             raise RuntimeError(f"No files found for torrent: {files}")
