@@ -186,6 +186,17 @@ class TorrentUploader:
         if not path.exists():
             raise FileNotFoundError(f"Source not found: {path}")
 
+        # Reuse an existing .torrent for this exact file/dir instead of
+        # re-hashing and overwriting it (episodes are immutable; overwriting
+        # also fails on pre-existing files owned by other users).
+        existing = path.parent / f"{path.name if path.is_dir() else path.stem}.torrent"
+        try:
+            if existing.exists() and existing.stat().st_size > 0:
+                logger.info("Reusing existing .torrent: %s", existing)
+                return existing
+        except OSError:
+            pass
+
         effective_trackers = trackers if trackers is not None else self._trackers
         effective_piece_size = piece_size if piece_size is not None else self._piece_size
 
@@ -290,14 +301,25 @@ class TorrentUploader:
         out_path = output_dir / f"{torrent_name}.torrent"
         fs = lt.file_storage()
 
-        hash_root = str(Path("/").resolve())
+        # libtorrent's python binding only reliably accepts the 2-arg
+        # add_files(fs, path) form (the 3-arg parent form raises
+        # "'str' object is not callable"). Files therefore land flat
+        # (basename only) in the torrent; hashing root is their parent dir.
+        hash_root = str(files[0].parent) if files else "/"
         for f in files:
+            if f.suffix.lower() == ".torrent":
+                continue
             lt.add_files(fs, str(f))
 
         if fs.num_files() == 0:
             raise RuntimeError(f"No files found for torrent: {files}")
 
-        tor = lt.create_torrent(fs, piece_size=piece_size)
+        # v1_only: the default hybrid (v1+v2) create_torrent fails at
+        # generate() for multi-file storages built via add_files() with
+        # "the v1 and v2 file metadata does not match" (libtorrent 2.1).
+        tor = lt.create_torrent(
+            fs, piece_size=piece_size, flags=lt.create_torrent.v1_only
+        )
         tor.set_comment(self._comment)
         tor.set_creator(self._source)
         for url in self._trackers:
@@ -344,6 +366,18 @@ def postprocess(ctx: PostprocessContext) -> bool:  # type: ignore[name-defined] 
 
     try:
         plugin_config = getattr(ctx, "_plugin_config", {}) or {}
+        if not plugin_config.get("qbittorrent"):
+            # Plugin host never populates _plugin_config; fall back to the
+            # global config so qbittorrent credentials/trackers are found.
+            try:
+                from thuis.config import get_config
+
+                plugin_config = (
+                    (get_config().get("plugins", {}) or {}).get("torrent_uploader", {})
+                    or plugin_config
+                )
+            except Exception:
+                pass
         trackers = plugin_config.get("trackers")
         piece_size = plugin_config.get("piece_size") or 262144
         source = plugin_config.get("source", "thuis")

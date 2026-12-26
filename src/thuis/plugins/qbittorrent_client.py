@@ -47,13 +47,15 @@ class QBittorrentClient:
     def _get_auth_headers(self) -> dict[str, str]:
         """Get authentication headers for API requests.
         
-        Set cookie auth if available, otherwise X-Api-Key if configured.
+        Set cookie auth if available, otherwise API-key (Bearer) auth.
+        qBittorrent >=5.2 expects ``Authorization: Bearer <key>``; the legacy
+        ``X-Api-Key`` header is rejected (403) by current servers.
         """
         headers = {}
         if self._auth_cookie:
             headers["Cookie"] = f"QBT_SID_8080={self._auth_cookie}"
         elif self.api_key:
-            headers["X-Api-Key"] = self.api_key
+            headers["Authorization"] = f"Bearer {self.api_key}"
         return headers
 
     def _normalize_save_path(self, save_path: str, host_mounts: list[str] | None = None, download_prefix: str = "/downloads") -> str:
@@ -120,15 +122,23 @@ class QBittorrentClient:
                         or cookies.get("QBT_SID_8080")
                         or cookies.get("QBT_SID_443")
                     )
-                    return self._auth_cookie is not None
-                return False
+                    if self._auth_cookie is not None:
+                        return True
+                    log.warning(
+                        "qBittorrent login succeeded but no session cookie found; falling back to API key"
+                    )
+                else:
+                    log.warning(
+                        "qBittorrent cookie login failed (HTTP %s); falling back to API key",
+                        resp.status_code,
+                    )
             except Exception as exc:
                 log.error("Failed to log in to qBittorrent: %s", exc)
-                return False
-        # Fallback to API key (may fail with 403 on some servers).
-        if self.api_key:
-            return True
-        return False
+            # Fallback to API-key (Bearer) auth when cookie login fails.
+            if self.api_key:
+                self._auth_cookie = None
+                return True
+            return False
 
     def auth_log_out(self) -> None:
         """Log out from qBittorrent WebUI."""
@@ -278,6 +288,56 @@ class QBittorrentClient:
         except Exception as e:
             log.error(f"Failed to get torrent info: {e}")
             return []
+
+    def delete_torrents(self, hashes: list[str] | str, delete_files: bool = False) -> bool:
+        """Delete one or more torrents by hash.
+
+        ``delete_files`` MUST stay False for our use case: the episode .mp4
+        files live on the host at the real save path and must survive the
+        qB-side removal. Only the qB tracker entry is dropped.
+        """
+        if isinstance(hashes, str):
+            hashes = [hashes]
+        if not hashes:
+            return True
+        url = f"{self.url_base}/api/v2/torrents/delete"
+        headers = self._get_auth_headers()
+        data = {"hashes": ";".join(hashes), "deleteFiles": "true" if delete_files else "false"}
+        try:
+            resp = self.session.post(url, headers=headers, data=data)
+            # qB returns HTTP 200 with an EMPTY body on successful delete
+            # (only /torrents/add returns the literal "Ok."). Success = 200.
+            resp.raise_for_status()
+            return resp.status_code == 200
+        except Exception as e:
+            log.error("Failed to delete torrents (%d hashes): %s", len(hashes), e)
+            return False
+
+    def set_download_path(self, download_path: str, hashes: list[str] | str, backup: bool = False) -> bool:
+        """Move existing torrents to a new save path without re-adding.
+
+        qB re-checks file presence at the new path. ``backup`` is unused for
+        single-file torrents and left False (our torrents are not in qB's
+        configured download dir yet, so there is nothing to back up).
+        """
+        if isinstance(hashes, str):
+            hashes = [hashes]
+        if not hashes:
+            return True
+        url = f"{self.url_base}/api/v2/torrents/setDownloadPath"
+        headers = self._get_auth_headers()
+        data = {
+            "downloadPath": self._normalize_save_path_for_add(download_path),
+            "hashes": ";".join(hashes),
+            "backup": "true" if backup else "false",
+        }
+        try:
+            resp = self.session.post(url, headers=headers, data=data)
+            resp.raise_for_status()
+            return resp.text.strip() == "Ok."
+        except Exception as e:
+            log.error("Failed to set download path for %d torrents: %s", len(hashes), e)
+            return False
 
     def close(self) -> None:
         """Close the session."""

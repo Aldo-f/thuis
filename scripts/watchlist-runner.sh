@@ -35,9 +35,12 @@ ensure_cron_entry() {
 
 ensure_cron_entry
 cd "$REPO_DIR"
+# NVMe staging + low IO priority (2026-12-17 NVMe migration)
+export TMPDIR="${TMPDIR:-/srv/staging/thuis}"
+mkdir -p "$TMPDIR"
 # Retention: prune dated daily logs older than 30 days (best-effort).
 find "$REPO_DIR/logs" -maxdepth 1 -name '[0-9][0-9][0-9][0-9]-*.log' -mtime +30 -delete 2>/dev/null || true
-./thuis.sh \
+ionice -c3 nice -n 10 ./thuis.sh \
   --auto-upload \
   --watchlist watchlists/Fc_De_Kampioenen.txt \
   --watchlist watchlists/Flikken.txt \

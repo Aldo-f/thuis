@@ -98,7 +98,7 @@ plugins:
       password: ""
     # Tribler anonymous seeding
     tribler:
-      enabled: false  # Set to true after Tribler is installed
+      enabled: true
       api_port: 8085
       api_key: ""
       anon_hops: 3

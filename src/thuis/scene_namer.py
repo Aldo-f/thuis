@@ -127,8 +127,11 @@ def build_tv_filename(
         Scene-style filename string.
     """
     show = normalize_show_name(show_name)
-    res = f".{resolution}p" if resolution else ""
-    codecs = _codec_tags(audio_codec, video_codec)
+    res = f".{resolution}p" if resolution else ".1080p"
+    # Default codecs when VRT metadata is missing (keeps scene naming stable)
+    _audio = audio_codec if audio_codec else "mp4a"
+    _video = video_codec if video_codec else "avc1"
+    codecs = _codec_tags(_audio, _video)
     return f"{show}.S{season:02d}{_format_episode(episode)}{res}.WEB-DL{codecs}.mp4"
 
 
@@ -158,8 +161,10 @@ def build_movie_filename(
         Scene-style filename string.
     """
     show = normalize_show_name(title)
-    res = f".{resolution}p" if resolution else ""
-    codecs = _codec_tags(audio_codec, video_codec)
+    res = f".{resolution}p" if resolution else ".1080p"
+    _audio = audio_codec if audio_codec else "mp4a"
+    _video = video_codec if video_codec else "avc1"
+    codecs = _codec_tags(_audio, _video)
     year_str = f".{year}" if year else ""
     return f"{show}{year_str}{res}.WEB-DL{codecs}.mp4"
 
@@ -186,8 +191,10 @@ def build_special_filename(
         Scene-style filename string.
     """
     show = normalize_show_name(show_name)
-    res = f".{resolution}p" if resolution else ""
-    codecs = _codec_tags(audio_codec, video_codec)
+    res = f".{resolution}p" if resolution else ".1080p"
+    _audio = audio_codec if audio_codec else "mp4a"
+    _video = video_codec if video_codec else "avc1"
+    codecs = _codec_tags(_audio, _video)
     return f"{show}.Special{res}.WEB-DL{codecs}.mp4"
 
 

@@ -56,6 +56,15 @@ def load_config(config_dir: Path | None = None) -> dict[str, Any]:
         "drm.enabled": os.getenv("DECRYPT_DRM", "").lower() == "yes",
         "drm.cdm_path": os.getenv("WVD_CDM_PATH"),
         "drm.decrypt_policy": os.getenv("DECRYPT_DRM"),
+        # qBittorrent (--auto-upload): QB_* / QBITTORRENT_API_KEY env vars,
+        # e.g. from .env when sourced. Empty/unset values are skipped by
+        # apply_env_overrides, so config.local.yaml remains the fallback.
+        "plugins.torrent_uploader.qbittorrent.host": os.getenv("QB_HOST"),
+        "plugins.torrent_uploader.qbittorrent.username": os.getenv("QB_USERNAME"),
+        "plugins.torrent_uploader.qbittorrent.password": os.getenv("QB_PASSWORD"),
+        "plugins.torrent_uploader.qbittorrent.api_key": os.getenv(
+            "QBITTORRENT_API_KEY"
+        ),
     }
     apply_env_overrides(config, env_overrides)
     config.setdefault("plugins", {})
