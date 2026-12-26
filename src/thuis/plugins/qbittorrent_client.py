@@ -139,6 +139,11 @@ class QBittorrentClient:
                 self._auth_cookie = None
                 return True
             return False
+        # No username/password configured: the block above was skipped.
+        if self.api_key:
+            self._auth_cookie = None
+            return True
+        return False
 
     def auth_log_out(self) -> None:
         """Log out from qBittorrent WebUI."""
