@@ -293,7 +293,7 @@ class TorrentUploader:
             torrent_name: Output filename without .torrent extension.
             piece_size: Piece size in bytes (default 262144).
             internal_dir_name: Folder name inside the torrent
-                (defaults to ``torrent_name`` if None).
+                (defaults to the on-disk folder name if None).
 
         Returns:
             Path to the generated .torrent file.
@@ -303,21 +303,29 @@ class TorrentUploader:
 
         # libtorrent's python binding only reliably accepts the 2-arg
         # add_files(fs, path) form (the 3-arg parent form raises
-        # "'str' object is not callable"). Files therefore land flat
-        # (basename only) in the torrent; hashing root is their parent dir.
+        # "'str' object is not callable"). We add files by real on-disk
+        # folder/name so set_piece_hashes() resolves to actual source files,
+        # then (optionally) rename the storage entries to the requested
+        # internal_dir_name before generate().
         if not files:
             hash_root = "/"
+            selected: list[Path] = []
+            season_folder: Path | None = None
         else:
             season_folder = files[0].parent
             hash_root = str(season_folder.parent)
+            selected = []
             for f in files:
                 if f.suffix.lower() == ".torrent":
                     continue
-                try:
-                    size = f.stat().st_size
-                except OSError:
-                    continue
+                if f.parent != season_folder:
+                    raise RuntimeError(
+                        "All files must share the same parent directory for a season pack: "
+                        f"{f} is in {f.parent}, expected {season_folder}"
+                    )
+                size = f.stat().st_size
                 fs.add_file(f"{season_folder.name}/{f.name}", size)
+                selected.append(f)
 
         if fs.num_files() == 0:
             raise RuntimeError(f"No files found for torrent: {files}")
@@ -339,6 +347,29 @@ class TorrentUploader:
             piece_size,
         )
         lt.set_piece_hashes(tor, hash_root)
+
+        # Honor requested internal dir name while keeping hash source paths valid.
+        # Hashing resolved against the real on-disk folder name above; rename only
+        # the torrent's internal paths before generating metadata.
+        if season_folder is not None:
+            internal_name = internal_dir_name or season_folder.name
+            if internal_name != season_folder.name:
+                rename_tor = getattr(tor, "rename_file", None)
+                rename_fs = getattr(fs, "rename_file", None)
+                for i, f in enumerate(selected):
+                    new_path = f"{internal_name}/{f.name}"
+                    if callable(rename_tor):
+                        rename_tor(i, new_path)
+                    elif callable(rename_fs):
+                        rename_fs(i, new_path)
+                    else:
+                        logger.warning(
+                            "Cannot rename torrent-internal path to %r (libtorrent rename_file unavailable); "
+                            "keeping on-disk folder name %r",
+                            internal_name,
+                            season_folder.name,
+                        )
+                        break
 
         torrent_data = lt.bencode(tor.generate())
         out_path.write_bytes(torrent_data)

@@ -4,10 +4,10 @@ Eigenaar: thuis-v4 (v4/main). Torrentsite: https://torrent.aldof.duckdns.org/
 
 ## Doel
 
-Elke gedownloadde aflevering (of seizoensset) gaat automatisch naar qBittorrent
-met category en tag, wordt geverifieerd op zichtbaarheid/seeding, en seizoenspacks
-worden ook naar ext.to en Tribler gestuurd. Elke code- of configwijziging loopt via
-een pull request.
+Met `--auto-upload` (en een ingeschakelde `torrent_uploader`-plugin met geldige
+qBittorrent-config/credentials) gaat elke gedownloade aflevering (of seizoensset)
+naar qBittorrent met category en tag. Seizoenspacks kunnen ook naar ext.to en
+Tribler worden gestuurd. Elke code- of configwijziging loopt via een pull request.
 
 ## Stroom per bestand
 
@@ -16,47 +16,71 @@ een pull request.
    - Vereist: bestand bestaat, category/tag uit config of CLI.
 
 2. Torrent bouwen
-   - Piece 256 KiB, v1-only, comment met TMDB, source "thuis".
-   - .torrent-bestanden overslaan, hash_root = map van het eerste bestand.
-   - Controle: .torrent bestaat en bevat meer dan 0 bestanden.
+   - Piece 256 KiB, source "thuis". TMDB-commentaar is optioneel (alleen met
+     geldige TMDB-config/data).
+   - Aflevering: `.torrent` wordt gemaakt voor het bronbestand; bestaand
+     niet-leeg `.torrent` op hetzelfde pad wordt hergebruikt (geen re-hash).
+   - Seizoenspack: v1-only multi-file torrent. `.torrent`-bestanden worden
+     overgeslagen; alle invoerbestanden moeten in dezelfde seizoensmap staan.
+     `hash_root` = oudermap van die seizoensmap; interne paden zijn
+     `<interne-mapnaam>/<bestand>` (hashing gebeurt tegen de echte bestanden).
+   - Controle: `.torrent` bestaat en bevat meer dan 0 bestanden.
 
 3. qBittorrent
    - Via API toevoegen op torrent.aldof.duckdns.org met category (bv. Media/Tv)
      en tag Thuis.
-   - Controle: /api/v2/torrents/info toont torrent met hash + state.
+   - Controle: API-add moet slagen (HTTP 200/`Ok.`; HTTP 409 Conflict = al
+     aanwezig). Optioneel: verifieer daarna handmatig via
+     `/api/v2/torrents/info` op hash + state.
 
 4. Seeding
-   - Torrent op seeding of 100 procent (of uploading tot voltooid).
-   - Log hash + torrent-ID. Controle: zichtbaar in de UI.
+   - Verwacht eindresultaat: torrent zichtbaar in qBittorrent en seeding of
+     100%/uploading tot voltooid.
+   - Controle (handmatig/UI of `/api/v2/torrents/info`): hash, state en zichtbaarheid.
 
 5. Seizoenspack
-   - Alleen als het aantal episodes bekend en compleet is; anders overslaan
-     (zoals Postbus X S1989).
+   - Alleen maken/uploaden als de season-detectie het seizoen compleet acht.
+     Bij ontbrekende/ongeldige TMDB-episodecount valt de detector terug op het
+     hoogste lokaal gevonden afleveringsnummer; bij geen lokale episodes wordt
+     overgeslagen.
    - Upload naar ext.to met login + submit. Controle: resultaat in log;
      mislukte login is alleen een warning.
 
 6. Tribler
-   - .torrent doorgeven met safe_seeding en 3 hops voor anoniem seeden.
-   - Controle: API antwoord "added".
+   - `.torrent` doorgeven met `safe_seeding` en `anon_hops` (default 3) voor
+     anoniem seeden.
+   - Controle: Tribler retourneert HTTP 200 of 201 (de client valideert de
+     responsebody niet).
 
 7. Afronding
-   - Een logblok per bestand: hash, qBittorrent-ID, ext.to-status, Tribler-status.
-   - Duplicaat voorkomen via hash-check vóór toevoegen.
+   - Log minimaal het resultaat per stap (torrent-pad/naam, qBittorrent
+     add-resultaat, ext.to/Tribler resultaat waar van toepassing). Hash/ID zijn
+     niet automatisch als gestructureerd blok gelogd; verifieer die indien nodig
+     via qBittorrent.
+   - Duplicaatgedrag: bestaand `.torrent` op hetzelfde pad wordt hergebruikt;
+     qBittorrent geeft 409 Conflict als de torrent al bestaat. Er is geen
+     expliciete pre-add hash-lookup in deze flow.
 
 ## Pull-request-gat
 
 - Elke wijziging in uploader, clients, tests of config: branch vanaf v4/main,
   commit, push, PR naar v4/main, CI (ruff/mypy/pytest), review, merge.
 - Direct pushen naar v4/main valt buiten deze flow.
-- Credentials alleen in config.local.yaml of .env; geen geheimen in een PR.
+- Credentials alleen in `config.local.yaml` of via environment variables
+  (bijv. shell/CI secrets); geen geheimen in een PR.
 - Dit planbestand zelf gaat ook via een PR.
 
 ## Foutafhandeling
 
-- qBittorrent niet bereikbaar: failures niet cachen, volgende run opnieuw proberen.
+- qBittorrent add faalt / niet bereikbaar: de run logt de fout; geen expliciete
+  failure-cache in deze flow, dus een volgende run probeert opnieuw.
 - ext.to login mislukt: seizoenspack niet geüpload, rest blijft door.
-- TMDB ontbreekt of expected is 0: seizoenspack overslaan.
-- Dubbel upload voorkomen: hash-check vóór toevoegen.
+- TMDB ontbreekt of expected is 0: detector valt terug op hoogste lokaal
+  gevonden afleveringsnummer; bij geen lokale episodes wordt het seizoenspack
+  overgeslagen.
+- Duplicaatgedrag: bestaand `.torrent` op hetzelfde pad wordt hergebruikt;
+  qBittorrent 409 Conflict wordt als “al aanwezig” behandeld. Er is geen
+  expliciete pre-add hash-lookup.
 
 ## Verificatie
 
