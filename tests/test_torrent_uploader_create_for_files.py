@@ -69,6 +69,7 @@ def _install_fake_libtorrent(monkeypatch):
     monkeypatch.setitem(sys.modules, "libtorrent", fake)
     # reload module-level binding
     import importlib
+
     import thuis.plugins.torrent_uploader as tu
     importlib.reload(tu)
     return tu, calls
@@ -86,7 +87,7 @@ def _make_files(tmp_path):
 
 def test_create_torrent_for_files_rejects_mixed_parents(tmp_path, monkeypatch):
     tu, _ = _install_fake_libtorrent(monkeypatch)
-    season, files = _make_files(tmp_path)
+    _, files = _make_files(tmp_path)
     other = tmp_path / "other" / "Show.S01E03.mkv"
     other.parent.mkdir()
     other.write_bytes(b"three")

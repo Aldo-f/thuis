@@ -16,8 +16,12 @@ Tribler worden gestuurd. Elke code- of configwijziging loopt via een pull reques
    - Vereist: bestand bestaat, category/tag uit config of CLI.
 
 2. Torrent bouwen
-   - Piece 256 KiB, source "thuis". TMDB-commentaar is optioneel (alleen met
-     geldige TMDB-config/data).
+   - Piece 256 KiB (configurabel via `piece_size` in plugin config), source
+     "thuis". TMDB-commentaar is optioneel (alleen met geldige TMDB-config/data).
+   - Seizoenspack: v1-only multi-file torrent, standaard piece 2 MiB (2 * 1024 * 1024)
+     voor betere efficiëntie bij grote packs; overdrukt door `piece_size` in de
+     plugin-config. `.torrent`-bestanden worden overgeslagen; alle invoerbestanden
+     moeten in dezelfde seizoensmap staan.
    - Aflevering: `.torrent` wordt gemaakt voor het bronbestand; bestaand
      niet-leeg `.torrent` op hetzelfde pad wordt hergebruikt (geen re-hash).
    - Seizoenspack: v1-only multi-file torrent. `.torrent`-bestanden worden
@@ -43,6 +47,9 @@ Tribler worden gestuurd. Elke code- of configwijziging loopt via een pull reques
      Bij ontbrekende/ongeldige TMDB-episodecount valt de detector terug op het
      hoogste lokaal gevonden afleveringsnummer; bij geen lokale episodes wordt
      overgeslagen.
+   - CLI-override: `--force-season-pack` forceert een seizoenspack ook bij een
+     onvolledig seizoen (gebruik met voorzichtigheid; logt een waarschuwing met
+     de ontbrekende afleveringen).
    - Upload naar ext.to met login + submit. Controle: resultaat in log;
      mislukte login is alleen een warning.
 
@@ -67,7 +74,10 @@ Tribler worden gestuurd. Elke code- of configwijziging loopt via een pull reques
   commit, push, PR naar v4/main, CI (ruff/mypy/pytest), review, merge.
 - Direct pushen naar v4/main valt buiten deze flow.
 - Credentials alleen in `config.local.yaml` of via environment variables
-  (bijv. shell/CI secrets); geen geheimen in een PR.
+  (bijv. shell/CI secrets). Alleen qBittorrent-credentials (`host`,
+  `username`, `password`, `api_key`) worden via environment variables gelezen;
+  ext.to- en Tribler-credentials alleen via `config.local.yaml`. Geen geheimen
+  in een PR.
 - Dit planbestand zelf gaat ook via een PR.
 
 ## Foutafhandeling
