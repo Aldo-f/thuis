@@ -103,7 +103,7 @@ def test_create_torrent_for_files_rejects_mixed_parents(tmp_path, monkeypatch):
 
 def test_create_torrent_for_files_propagates_stat_error(tmp_path, monkeypatch):
     tu, _ = _install_fake_libtorrent(monkeypatch)
-    season, files = _make_files(tmp_path)
+    _, files = _make_files(tmp_path)
     missing = season / "Show.S01E03.mkv"  # not created
 
     uploader = tu.TorrentUploader()
@@ -117,7 +117,7 @@ def test_create_torrent_for_files_propagates_stat_error(tmp_path, monkeypatch):
 
 def test_create_torrent_for_files_honors_internal_dir_name(tmp_path, monkeypatch):
     tu, calls = _install_fake_libtorrent(monkeypatch)
-    season, files = _make_files(tmp_path)
+    _, files = _make_files(tmp_path)
 
     uploader = tu.TorrentUploader()
     out = uploader.create_torrent_for_files(
@@ -139,7 +139,7 @@ def test_create_torrent_for_files_honors_internal_dir_name(tmp_path, monkeypatch
 
 def test_create_torrent_for_files_defaults_to_on_disk_folder_name(tmp_path, monkeypatch):
     tu, calls = _install_fake_libtorrent(monkeypatch)
-    season, files = _make_files(tmp_path)
+    _, files = _make_files(tmp_path)
 
     uploader = tu.TorrentUploader()
     uploader.create_torrent_for_files(
