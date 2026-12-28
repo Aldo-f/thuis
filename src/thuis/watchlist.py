@@ -485,6 +485,11 @@ class WatchlistDB:
             db_path = default_db_path()
 
         self.db_path = db_path
+
+        # Ensure parent directory exists (skip for :memory: which has no path)
+        if db_path != ":memory:":
+            Path(db_path).parent.mkdir(parents=True, exist_ok=True)
+
         self.conn = sqlite3.connect(db_path)
         self._init_tables()
 

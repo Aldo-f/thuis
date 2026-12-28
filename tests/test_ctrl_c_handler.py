@@ -72,3 +72,25 @@ def test_ctrl_c_handler():
     assert proc.returncode != 0, f"Expected non-zero exit code, got {proc.returncode}"
     assert any(msg in out for msg in ["Interrupted by user", "Interrupted"]), "Expected interruption message not found"
     assert "Traceback" not in out, "Unexpected traceback in output"
+
+
+def test_watchlistdb_creates_parent_dir():
+    """Regression test: WatchlistDB.__init__ creates parent directories for the database path."""
+    import tempfile, os
+    from pathlib import Path
+    
+    # Test with a nested directory that doesn't exist yet
+    test_dir = tempfile.mkdtemp()
+    db_path = os.path.join(test_dir, 'nonexistent', 'deep', 'db.sqlite3')
+    assert not os.path.exists(os.path.dirname(db_path)), "Parent directory should not exist yet"
+    
+    from src.thuis.watchlist import WatchlistDB
+    db = WatchlistDB(db_path=db_path)
+    assert os.path.exists(os.path.dirname(db_path)), "Parent directory should have been created"
+    assert os.path.exists(db_path), "SQLite file should have been created"
+    
+    # Clean up
+    db.close()
+    import shutil
+    shutil.rmtree(test_dir)
+
