@@ -76,9 +76,9 @@ def test_ctrl_c_handler():
 
 def test_watchlistdb_creates_parent_dir():
     """Regression test: WatchlistDB.__init__ creates parent directories for the database path."""
-    import tempfile
     import os
     import tempfile
+    from pathlib import Path
     from pathlib import Path
     
     # Test with a nested directory that doesn't exist yet
