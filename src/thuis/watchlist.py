@@ -441,15 +441,48 @@ def _same_day(dt1: datetime, dt2: datetime) -> bool:
 
 # ┌─── State Database (SQLite) ───────────────────────────────────────────────┐
 
+
+def _resolve_db_path(raw: str) -> str:
+    """Resolve a configured database path.
+
+    - ~/path → expands to home directory
+    - /absolute/path → used as-is
+    - relative/path → relative to cwd
+    """
+    if raw.startswith("~/"):
+        return str(Path(raw).expanduser())
+    if raw.startswith("/"):
+        return raw
+    # Relative path — join with cwd
+    return str(Path.cwd() / raw)
+
+
+def default_db_path() -> str:
+    """Return the default database path.
+
+    Honors config['database_path'] (config.yaml / config.local.yaml /
+    DATABASE_PATH env); falls back to ~/.thuis/state.db.
+    """
+    try:
+        from . import config as _cfg
+    except ImportError:
+        import config as _cfg
+    cfg = _cfg.get_config()
+    cfg_db = cfg.get("database_path", "")
+    if cfg_db:
+        return _resolve_db_path(str(cfg_db))
+    home = Path.home()
+    state_dir = home / ".thuis"
+    state_dir.mkdir(parents=True, exist_ok=True)
+    return str(state_dir / "state.db")
+
+
 class WatchlistDB:
     """SQLite state database for watchlist tracking."""
 
     def __init__(self, db_path: str | None = None):
         if db_path is None:
-            home = Path.home()
-            state_dir = home / ".thuis"
-            state_dir.mkdir(parents=True, exist_ok=True)
-            db_path = str(state_dir / "state.db")
+            db_path = default_db_path()
 
         self.db_path = db_path
         self.conn = sqlite3.connect(db_path)
