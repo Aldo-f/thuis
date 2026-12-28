@@ -79,7 +79,6 @@ def test_watchlistdb_creates_parent_dir():
     import os
     import tempfile
     from pathlib import Path
-    from pathlib import Path
     
     # Test with a nested directory that doesn't exist yet
     test_dir = tempfile.mkdtemp()
